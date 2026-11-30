@@ -42,16 +42,13 @@ class IdentificaDadosRelatorioMembresiaService
                               WHEN telefone_alternativo IS NOT NULL AND telefone_alternativo <> '' THEN telefone_alternativo
                               ELSE telefone_whatsapp END contato FROM membresia_contatos WHERE membro_id = membresia_membros.id) AS telefone") )
 
-            ->join('membresia_rolpermanente', 'membresia_rolpermanente.membro_id', 'membresia_membros.id')->where('lastrec',1)
-            //->join('membresia_rolpermanente', 'membresia_rolpermanente.igreja_id', 'membresia_membros.igreja_id')->where('lastrec',1)
+            ->join('membresia_rolpermanente', 'membresia_rolpermanente.membro_id', 'membresia_membros.id')->when($params['situacao'] !== 'ativos', fn ($query) => $query->where('lastrec', 1))
             ->leftJoin('membresia_situacoes as recepcao_modo', 'recepcao_modo.id', 'membresia_rolpermanente.modo_recepcao_id')
             ->leftJoin('membresia_situacoes as exclusao_modo', 'exclusao_modo.id', 'membresia_rolpermanente.modo_exclusao_id')
-            ->when($params['situacao'] == 'ativos', function ($query) {
-                $query->where(function ($query) {
-                    $query->withoutGlobalScopes();
-                    $query->where('membresia_rolpermanente.status', 'A');
-                    $query->where('membresia_membros.status', 'A');
-                });
+            ->when($params['situacao'] == 'ativos', function ($query) use ($igrejaId) {
+                $query->withoutGlobalScope(\Illuminate\Database\Eloquent\SoftDeletingScope::class)
+                    ->whereIn('membresia_rolpermanente.id', \App\Support\MembrosNaData::ativos()
+                        ->where('mr.igreja_id', $igrejaId)->select('mr.id'));
             })
             ->when($params['situacao'] == 'inativos', function ($query) {
                 $query->where(function ($query) {
@@ -84,10 +81,10 @@ class IdentificaDadosRelatorioMembresiaService
                     return $this->handleRolDates($query, $params['dt_filtro'], $params['dt_inicial'], $params['dt_final']);
                 }
             })
-            ->where('membresia_membros.vinculo', $params['vinculo'])
-            ->where('membresia_membros.igreja_id', $igrejaId)
+            ->when($params['situacao'] !== 'ativos', fn ($query) => $query->where('membresia_membros.vinculo', $params['vinculo']))
+            ->when($params['situacao'] !== 'ativos', fn ($query) => $query->where('membresia_membros.igreja_id', $igrejaId))
             ->where('membresia_rolpermanente.igreja_id', $igrejaId)
-            ->where('membresia_rolpermanente.lastrec', 1)
+            ->when($params['situacao'] !== 'ativos', fn ($query) => $query->where('membresia_rolpermanente.lastrec', 1))
             ->orderBy('nome')
             ->get(); 
         } else {

@@ -40,39 +40,23 @@ class HomeController extends Controller
         $statusMembresia = $this->sanitizeStatus($request->input('status_membresia')) ?? 'A';
         $anosDisponiveis = range($anoAtual, $anoAtual - 10);
 
-        $activeMembrosCount = DB::table('membresia_membros')
-            ->join('membresia_rolpermanente as mr', 'membresia_membros.id', '=', 'mr.membro_id')
-            ->where('membresia_membros.vinculo', 'M')
-            ->where('membresia_membros.status', 'A')
+        $dataReferenciaMembros = $this->dataReferenciaMembros($anoDistrito);
+
+        $activeMembrosCount = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
             ->where('mr.igreja_id', $igrejaId)
-            ->where('mr.status', 'A')
-            ->where('mr.lastrec', 1)
             ->count();
 
-        $activeCongregadosCount = DB::table('membresia_membros')->where('membresia_membros.vinculo', 'C')
-            ->where('membresia_membros.igreja_id', $igrejaId)
-            ->count();
-
-
-        $activeVisitantesCount = DB::table('membresia_membros as mm')
-            ->where('mm.vinculo', 'V')
-            ->where('mm.igreja_id', $igrejaId)
-            ->count();
-
-        $totalAtivos = DB::table('membresia_membros as mm')
-            ->join('membresia_rolpermanente as mr', 'mm.id', '=', 'mr.membro_id')
-            ->where('mm.vinculo', 'M')
-            ->where('mm.status', 'A')
+        $vinculosLocais = \App\Support\TotaisVinculos::naData('igreja', $igrejaId);
+        $activeCongregadosCount = $vinculosLocais[1];
+        $activeVisitantesCount = $vinculosLocais[2];
+        $totalAtivos = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
             ->where('mr.igreja_id', $igrejaId)
-            ->where('mr.status', 'A')
-            ->where('mr.lastrec', 1)
             ->count();
 
 
-        $totalInativos = DB::table('membresia_membros as mm')
-            ->where('mm.vinculo', 'M')
-            ->where('mm.status', 'I')
-            ->where('mm.igreja_id', $igrejaId)
+        $totalInativos = \App\Support\MembrosNaData::ultimos($dataReferenciaMembros)
+            ->where('mr.igreja_id', $igrejaId)
+            ->where('mr.dt_exclusao', '<=', $dataReferenciaMembros)
             ->count();
 
         $visitantesPorMesCompleto = $this->buildVinculoPorMes($igrejaId, $anoVisitantes, 'V', $sexoMembresia, $statusMembresia);
@@ -118,27 +102,18 @@ class HomeController extends Controller
 
         if (($instituicao->tipoInstituicao->sigla ?? null) === 'D') {
             $distritoIgrejas = DB::table('instituicoes_instituicoes as ii')
-                ->join('membresia_membros as mm', 'mm.igreja_id', '=', 'ii.id')
-                ->where('mm.distrito_id', $igrejaId)
+                ->where('ii.instituicao_pai_id', $igrejaId)
+                ->where('ii.tipo_instituicao_id', InstituicoesTipoInstituicao::IGREJA_LOCAL)
+                ->whereNull('ii.deleted_at')
                 ->select('ii.id', 'ii.nome')
                 ->distinct()
                 ->orderBy('ii.nome')
                 ->get();
 
-            $topIgrejas = DB::table('membresia_membros as mm')
-                ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
-                ->join('instituicoes_instituicoes as ii', 'ii.id', '=', DB::raw($this->membroReferenciaExpr('igreja')))
-                ->select('ii.id', 'ii.nome', DB::raw('COUNT(mm.id) as total'))
-                ->where('mm.vinculo', 'M')
-                ->whereRaw($this->membroReferenciaExpr('distrito') . ' = ?', [$igrejaId])
-                ->where(function ($query) {
-                    $query->where(function ($sub) {
-                        $sub->where('mm.status', 'A')->where('mr.status', 'A');
-                    })->orWhere('mm.status', 'I');
-                })
-                // ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($anoDistrito))
+            $topIgrejas = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
+                ->join('instituicoes_instituicoes as ii', 'ii.id', '=', DB::raw('mr.igreja_id'))
+                ->select('ii.id', 'ii.nome', DB::raw('COUNT(mr.id) as total'))
+                ->whereRaw('mr.distrito_id' . ' = ?', [$igrejaId])
                 ->groupBy('ii.id', 'ii.nome')
                 ->orderByDesc('total')
                 ->limit(10)
@@ -147,46 +122,8 @@ class HomeController extends Controller
             $distritoTopIgrejasLabels = $topIgrejas->pluck('nome')->values()->all();
             $distritoTopIgrejasTotais = $topIgrejas->pluck('total')->map(fn ($v) => (int) $v)->values()->all();
 
-            $topIgrejaIdsEvolucao = $topIgrejas->take(5)->pluck('id')->values()->all();
-            if (!empty($topIgrejaIdsEvolucao)) {
-                $evolucaoRows = DB::table('membresia_membros as mm')
-                    ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                        $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                    })
-                    ->select(
-                        DB::raw($this->membroReferenciaExpr('igreja') . ' as igreja_ref_id'),
-                        DB::raw('MONTH(mm.created_at) as mes'),
-                        DB::raw('COUNT(mm.id) as total')
-                    )
-                    ->whereIn(DB::raw($this->membroReferenciaExpr('igreja')), $topIgrejaIdsEvolucao)
-                    ->where('mm.vinculo', 'M')
-                    ->whereRaw($this->membroReferenciaExpr('distrito') . ' = ?', [$igrejaId])
-                    ->where(function ($query) {
-                        $query->where(function ($sub) {
-                            $sub->where('mm.status', 'A')->where('mr.status', 'A');
-                        })->orWhere('mm.status', 'I');
-                    })
-                    // ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($anoDistrito))
-                    ->groupBy(DB::raw($this->membroReferenciaExpr('igreja')), DB::raw('MONTH(mm.created_at)'))
-                    ->get();
-
-                foreach ($topIgrejaIdsEvolucao as $igrejaChartId) {
-                    $igrejaNome = (string) optional($topIgrejas->firstWhere('id', $igrejaChartId))->nome;
-                    $serie = array_fill(1, 12, 0);
-                    foreach ($evolucaoRows as $row) {
-                        if ((int) $row->igreja_ref_id === (int) $igrejaChartId) {
-                            $serie[(int) $row->mes] = (int) $row->total;
-                        }
-                    }
-
-                    $distritoEvolucaoDatasets[] = [
-                        'label' => $igrejaNome ?: ('Igreja #' . $igrejaChartId),
-                        'data' => $this->mapMonthlyValuesToEcclesiasticalOrder($serie),
-                    ];
-                }
-            }
-
-            $entradasRows = DB::table('membresia_rolpermanente')
+            $distritoEvolucaoDatasets = $this->evolucaoIgrejas($topIgrejas->take(5), $anoDistrito, $igrejaId);
+            $entradasRows = \App\Support\MovimentacoesMembros::base()
                 ->select(DB::raw('MONTH(dt_recepcao) as mes'), DB::raw('COUNT(id) as total'))
                 ->where('distrito_id', $igrejaId)
                 ->whereBetween('dt_recepcao', $this->ecclesiasticalDateRange($anoDistrito))
@@ -198,7 +135,7 @@ class HomeController extends Controller
                 $distritoEntradasPorMes[(int) $mes] = (int) $total;
             }
 
-            $saidasRows = DB::table('membresia_rolpermanente')
+            $saidasRows = \App\Support\MovimentacoesMembros::base()
                 ->select(DB::raw('MONTH(dt_exclusao) as mes'), DB::raw('COUNT(id) as total'))
                 ->where('distrito_id', $igrejaId)
                 ->whereNotNull('dt_exclusao')
@@ -211,39 +148,15 @@ class HomeController extends Controller
                 $distritoSaidasPorMes[(int) $mes] = (int) $total;
             }
 
-            $vinculoAgg = DB::table('membresia_membros as mm')
-                ->select(
-                    DB::raw("SUM(CASE WHEN mm.vinculo = 'M' THEN 1 ELSE 0 END) as membros"),
-                    DB::raw("SUM(CASE WHEN mm.vinculo = 'C' THEN 1 ELSE 0 END) as congregados"),
-                    DB::raw("SUM(CASE WHEN mm.vinculo = 'V' THEN 1 ELSE 0 END) as visitantes")
-                )
-                ->where('mm.distrito_id', $igrejaId)
-                // ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($anoDistrito))
-                ->first();
+            $distritoVinculosTotais = \App\Support\TotaisVinculos::naData('distrito', $igrejaId, $dataReferenciaMembros);
 
-            $distritoVinculosTotais = [
-                (int) ($vinculoAgg->membros ?? 0),
-                (int) ($vinculoAgg->congregados ?? 0),
-                (int) ($vinculoAgg->visitantes ?? 0),
-            ];
-
-            $sexoAgg = DB::table('membresia_membros as mm')
-                ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
+            $sexoAgg = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
                 ->select(
                     DB::raw("SUM(CASE WHEN mm.sexo = 'M' THEN 1 ELSE 0 END) as masculino"),
                     DB::raw("SUM(CASE WHEN mm.sexo = 'F' THEN 1 ELSE 0 END) as feminino"),
                     DB::raw("SUM(CASE WHEN mm.sexo IS NULL OR mm.sexo = '' OR mm.sexo NOT IN ('M','F') THEN 1 ELSE 0 END) as nao_informado")
                 )
-                ->where('mm.vinculo', 'M')
-                ->whereRaw($this->membroReferenciaExpr('distrito') . ' = ?', [$igrejaId])
-                ->where(function ($query) {
-                    $query->where(function ($sub) {
-                        $sub->where('mm.status', 'A')->where('mr.status', 'A');
-                    })->orWhere('mm.status', 'I');
-                })
-                // ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($anoDistrito))
+                ->whereRaw('mr.distrito_id' . ' = ?', [$igrejaId])
                 ->first();
 
             $distritoSexoTotais = [
@@ -252,14 +165,11 @@ class HomeController extends Controller
                 (int) ($sexoAgg->nao_informado ?? 0),
             ];
 
-            $statusRolAgg = DB::table('membresia_rolpermanente as mr')
-                ->select(
-                    DB::raw("SUM(CASE WHEN mr.status = 'A' THEN 1 ELSE 0 END) as ativos"),
-                    DB::raw("SUM(CASE WHEN mr.status = 'I' THEN 1 ELSE 0 END) as inativos")
-                )
+            $statusRolAgg = \App\Support\MembrosNaData::ultimos($dataReferenciaMembros)
+                ->selectRaw('SUM(CASE WHEN mr.dt_exclusao IS NULL OR mr.dt_exclusao > ? THEN 1 ELSE 0 END) as ativos', [$dataReferenciaMembros])
+                ->selectRaw('SUM(CASE WHEN mr.dt_exclusao <= ? THEN 1 ELSE 0 END) as inativos', [$dataReferenciaMembros])
                 ->where('mr.distrito_id', $igrejaId)
-                ->where('mr.lastrec', 1)
-                ->whereBetween('mr.dt_recepcao', $this->ecclesiasticalDateRange($anoDistrito))
+                ->when(isset($igrejaDistritoId), fn ($query) => $query->where('mr.igreja_id', $igrejaDistritoId))
                 ->first();
 
             $distritoStatusRolTotais = [
@@ -273,7 +183,7 @@ class HomeController extends Controller
                 $distritoCrescimentoAcumulado[$mes] = $saldoAcumulado;
             }
 
-            $rankingCrescimento = DB::table('membresia_rolpermanente as mr')
+            $rankingCrescimento = \App\Support\MovimentacoesMembros::base()
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.igreja_id')
                 ->select(
                     'ii.nome',
@@ -288,7 +198,7 @@ class HomeController extends Controller
             $distritoCrescimentoIgrejasLabels = $rankingCrescimento->pluck('nome')->values()->all();
             $distritoCrescimentoIgrejasTotais = $rankingCrescimento->pluck('total')->map(fn ($v) => (int) $v)->values()->all();
 
-            $rankingEntradas = DB::table('membresia_rolpermanente as mr')
+            $rankingEntradas = \App\Support\MovimentacoesMembros::base()
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.igreja_id')
                 ->select(
                     'ii.nome',
@@ -303,7 +213,7 @@ class HomeController extends Controller
             $distritoEntradasIgrejasLabels = $rankingEntradas->pluck('nome')->values()->all();
             $distritoEntradasIgrejasTotais = $rankingEntradas->pluck('total')->map(fn ($v) => (int) $v)->values()->all();
 
-            $rankingSaidas = DB::table('membresia_rolpermanente as mr')
+            $rankingSaidas = \App\Support\MovimentacoesMembros::base()
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.igreja_id')
                 ->select(
                     'ii.nome',
@@ -321,17 +231,19 @@ class HomeController extends Controller
 
         if (($instituicao->tipoInstituicao->sigla ?? null) === 'R') {
             $regiaoDistritos = DB::table('instituicoes_instituicoes as ii')
-                ->join('membresia_membros as mm', 'mm.distrito_id', '=', 'ii.id')
-                ->where('mm.regiao_id', $igrejaId)
+                ->where('ii.instituicao_pai_id', $igrejaId)
+                ->where('ii.tipo_instituicao_id', InstituicoesTipoInstituicao::DISTRITO)
+                ->whereNull('ii.deleted_at')
                 ->select('ii.id', 'ii.nome')
                 ->distinct()
                 ->orderBy('ii.nome')
                 ->get();
 
             $regiaoIgrejasPorDistrito = DB::table('instituicoes_instituicoes as ii')
-                ->join('membresia_membros as mm', 'mm.igreja_id', '=', 'ii.id')
-                ->where('mm.regiao_id', $igrejaId)
-                ->select('mm.distrito_id', 'ii.id', 'ii.nome')
+                ->whereIn('ii.instituicao_pai_id', $regiaoDistritos->pluck('id'))
+                ->where('ii.tipo_instituicao_id', InstituicoesTipoInstituicao::IGREJA_LOCAL)
+                ->whereNull('ii.deleted_at')
+                ->select('ii.instituicao_pai_id as distrito_id', 'ii.id', 'ii.nome')
                 ->distinct()
                 ->orderBy('ii.nome')
                 ->get()
@@ -342,18 +254,10 @@ class HomeController extends Controller
                 ])->values()->all())
                 ->toArray();
 
-            $topDistritos = DB::table('membresia_membros as mm')
-                ->join('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
+            $topDistritos = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.distrito_id')
-                ->select('ii.id', 'ii.nome', DB::raw('COUNT(mm.id) as total'))
-                ->where('mm.vinculo', 'M')
-                ->where('mm.status', 'A')
-                ->where('mr.status', 'A')
-                ->where('mr.lastrec', 1)
+                ->select('ii.id', 'ii.nome', DB::raw('COUNT(mr.id) as total'))
                 ->where('mr.regiao_id', $igrejaId)
-                // ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($anoDistrito))
                 ->groupBy('ii.id', 'ii.nome')
                 ->orderByDesc('total')
                 ->limit(10)
@@ -363,27 +267,8 @@ class HomeController extends Controller
             $regiaoTopDistritosTotais = $topDistritos->pluck('total')->map(fn ($v) => (int) $v)->values()->all();
 
             $regiaoSerie = array_fill(1, 12, 0);
-            // $evolucaoRegiaoRows = DB::table('membresia_membros as mm')
-            //     ->join('membresia_rolpermanente as mr', function ($join) {
-            //         $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-            //     })
-            //     ->select(
-            //         DB::raw('MONTH(mm.created_at) as mes'),
-            //         DB::raw('COUNT(mm.id) as total')
-            //     )
-                // ->where('mm.vinculo', 'M')
-                // ->where('mm.status', 'A')
-                // ->where('mr.status', 'A')
-                // ->where('mr.regiao_id', $igrejaId)
-            //     // ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($anoDistrito))
-            //     ->groupBy(DB::raw('MONTH(mm.created_at)'))
-            //     ->get();
 
-            // foreach ($evolucaoRegiaoRows as $row) {
-            //     $regiaoSerie[(int) $row->mes] = (int) $row->total;
-            // }
-
-            $entradasRows = DB::table('membresia_rolpermanente as mr')
+            $entradasRows = \App\Support\MovimentacoesMembros::base()
                 ->select(DB::raw('MONTH(mr.dt_recepcao) as mes'), DB::raw('COUNT(mr.id) as total'))
                 ->where('mr.regiao_id', $igrejaId)
                 ->whereBetween('mr.dt_recepcao', $this->ecclesiasticalDateRange($anoDistrito))
@@ -394,7 +279,7 @@ class HomeController extends Controller
                 $regiaoEntradasPorMes[(int) $mes] = (int) $total;
             }
 
-            $saidasRows = DB::table('membresia_rolpermanente as mr')
+            $saidasRows = \App\Support\MovimentacoesMembros::base()
                 ->select(DB::raw('MONTH(mr.dt_exclusao) as mes'), DB::raw('COUNT(mr.id) as total'))
                 ->where('mr.regiao_id', $igrejaId)
                 ->whereNotNull('mr.dt_exclusao')
@@ -417,47 +302,14 @@ class HomeController extends Controller
                 'data' => $this->mapMonthlyValuesToEcclesiasticalOrder($regiaoSerie),
             ];
 
-            $membrosAtivos = DB::table('membresia_membros as mm')
-                ->join('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
-                ->where('mm.vinculo', 'M')
-                ->where('mm.status', 'A')
-                ->where('mr.status', 'A')
-                ->where('mr.lastrec', 1)
-                ->where('mr.regiao_id', $igrejaId)
-                // ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($anoDistrito))
-                ->count();
-
-            $vinculoAgg = DB::table('membresia_membros as mm')
-                ->select(
-                    DB::raw("SUM(CASE WHEN mm.vinculo = 'C' AND mm.status = 'A' THEN 1 ELSE 0 END) as congregados"),
-                    DB::raw("SUM(CASE WHEN mm.vinculo = 'V' THEN 1 ELSE 0 END) as visitantes")
-                )
-                ->where('mm.regiao_id', $igrejaId)
-                // ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($anoDistrito))
-                ->first();
-            $regiaoVinculosTotais = [
-                (int) $membrosAtivos,
-                (int) ($vinculoAgg->congregados ?? 0),
-                (int) ($vinculoAgg->visitantes ?? 0),
-            ];
-
-            $sexoAgg = DB::table('membresia_membros as mm')
-                ->join('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
+            $regiaoVinculosTotais = \App\Support\TotaisVinculos::naData('regiao', $igrejaId, $dataReferenciaMembros);
+            $sexoAgg = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
                 ->select(
                     DB::raw("SUM(CASE WHEN mm.sexo = 'M' THEN 1 ELSE 0 END) as masculino"),
                     DB::raw("SUM(CASE WHEN mm.sexo = 'F' THEN 1 ELSE 0 END) as feminino"),
                     DB::raw("SUM(CASE WHEN mm.sexo IS NULL OR mm.sexo = '' OR mm.sexo NOT IN ('M','F') THEN 1 ELSE 0 END) as nao_informado")
                 )
-                ->where('mm.vinculo', 'M')
-                ->whereRaw($this->membroReferenciaExpr('regiao') . ' = ?', [$igrejaId])
-                ->where('mm.status', 'A')
-                ->where('mr.status', 'A')
-                ->where('mr.lastrec', 1)
-                // ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($anoDistrito))
+                ->whereRaw('mr.regiao_id' . ' = ?', [$igrejaId])
                 ->first();
             $regiaoSexoTotais = [
                 (int) ($sexoAgg->masculino ?? 0),
@@ -465,21 +317,13 @@ class HomeController extends Controller
                 (int) ($sexoAgg->nao_informado ?? 0),
             ];
 
-            $funcoesAgg = DB::table('membresia_membros as mm')
-                ->join('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
+            $funcoesAgg = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
                 ->leftJoin('membresia_funcoeseclesiasticas as mfe', 'mfe.id', '=', 'mm.funcao_eclesiastica_id')
                 ->select(
                     DB::raw("COALESCE(NULLIF(TRIM(mfe.descricao), ''), 'Sem função') as funcao"),
-                    DB::raw('COUNT(mm.id) as total')
+                    DB::raw('COUNT(mr.id) as total')
                 )
-                ->where('mm.vinculo', 'M')
-                ->where('mm.status', 'A')
-                ->where('mr.status', 'A')
-                ->where('mr.lastrec', 1)
                 ->where('mr.regiao_id', $igrejaId)
-                // ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($anoDistrito))
                 ->groupBy('mm.funcao_eclesiastica_id', 'mfe.descricao')
                 ->orderByDesc('total')
                 ->get();
@@ -497,7 +341,7 @@ class HomeController extends Controller
                 $regiaoCrescimentoAcumulado[$mes] = $saldoAcumulado;
             }
 
-            $rankingCrescimento = DB::table('membresia_rolpermanente as mr')
+            $rankingCrescimento = \App\Support\MovimentacoesMembros::base()
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.distrito_id')
                 ->select(
                     'ii.nome',
@@ -511,7 +355,7 @@ class HomeController extends Controller
             $regiaoCrescimentoDistritosLabels = $rankingCrescimento->pluck('nome')->values()->all();
             $regiaoCrescimentoDistritosTotais = $rankingCrescimento->pluck('total')->map(fn ($v) => (int) $v)->values()->all();
 
-            $rankingEntradas = DB::table('membresia_rolpermanente as mr')
+            $rankingEntradas = \App\Support\MovimentacoesMembros::base()
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.igreja_id')
                 ->select(
                     'ii.nome',
@@ -525,7 +369,7 @@ class HomeController extends Controller
             $regiaoEntradasIgrejasLabels = $rankingEntradas->pluck('nome')->values()->all();
             $regiaoEntradasIgrejasTotais = $rankingEntradas->pluck('total')->map(fn ($v) => (int) $v)->values()->all();
 
-            $rankingSaidas = DB::table('membresia_rolpermanente as mr')
+            $rankingSaidas = \App\Support\MovimentacoesMembros::base()
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.igreja_id')
                 ->select(
                     'ii.nome',
@@ -660,9 +504,12 @@ class HomeController extends Controller
             ? $this->sanitizeIgrejaRegiaoId($request->input('igreja_id'), $igrejaId, $distritoRegiaoId)
             : null;
 
+        $dataReferenciaMembros = $this->dataReferenciaMembros($ano);
+
         $labelsMeses = $this->ecclesiasticalMonthLabels();
 
         if ($chart === 'visitantes') {
+            $status = $status ?? 'A';
             $visitantes = $this->buildVinculoPorMes($igrejaId, $ano, 'V', $sexo, $status);
             $congregados = $this->buildVinculoPorMes($igrejaId, $ano, 'C', $sexo, $status);
             $membros = $this->buildVinculoPorMes($igrejaId, $ano, 'M', $sexo, $status);
@@ -727,68 +574,17 @@ class HomeController extends Controller
         }
 
         if ($chart === 'distrito_evolucao') {
-            $topIgrejas = DB::table('membresia_membros as mm')
-                ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
-                ->join('instituicoes_instituicoes as ii', 'ii.id', '=', DB::raw($this->membroReferenciaExpr('igreja')))
-                ->select('ii.id', 'ii.nome', DB::raw('COUNT(mm.id) as total'))
-                ->where('mm.vinculo', 'M')
-                ->whereRaw($this->membroReferenciaExpr('distrito') . ' = ?', [$igrejaId])
-                ->where(function ($query) {
-                    $query->where(function ($sub) {
-                        $sub->where('mm.status', 'A')->where('mr.status', 'A');
-                    })->orWhere('mm.status', 'I');
-                })
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
-                ->when($igrejaDistritoId !== null, fn ($query) => $query->whereRaw($this->membroReferenciaExpr('igreja') . ' = ?', [$igrejaDistritoId]))
+            $topIgrejas = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
+                ->join('instituicoes_instituicoes as ii', 'ii.id', '=', DB::raw('mr.igreja_id'))
+                ->select('ii.id', 'ii.nome', DB::raw('COUNT(mr.id) as total'))
+                ->whereRaw('mr.distrito_id' . ' = ?', [$igrejaId])
+                ->when($igrejaDistritoId !== null, fn ($query) => $query->whereRaw('mr.igreja_id' . ' = ?', [$igrejaDistritoId]))
                 ->groupBy('ii.id', 'ii.nome')
                 ->orderByDesc('total')
                 ->limit(5)
                 ->get();
 
-            $topIgrejaIds = $topIgrejas->pluck('id')->values()->all();
-            $datasets = [];
-
-            if (!empty($topIgrejaIds)) {
-                $evolucaoRows = DB::table('membresia_membros as mm')
-                    ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                        $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                    })
-                    ->select(
-                        DB::raw($this->membroReferenciaExpr('igreja') . ' as igreja_ref_id'),
-                        DB::raw('MONTH(mm.created_at) as mes'),
-                        DB::raw('COUNT(mm.id) as total')
-                    )
-                    ->whereIn(DB::raw($this->membroReferenciaExpr('igreja')), $topIgrejaIds)
-                    ->where('mm.vinculo', 'M')
-                    ->whereRaw($this->membroReferenciaExpr('distrito') . ' = ?', [$igrejaId])
-                    ->where(function ($query) {
-                        $query->where(function ($sub) {
-                            $sub->where('mm.status', 'A')->where('mr.status', 'A');
-                        })->orWhere('mm.status', 'I');
-                    })
-                    ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
-                    ->when($igrejaDistritoId !== null, fn ($query) => $query->whereRaw($this->membroReferenciaExpr('igreja') . ' = ?', [$igrejaDistritoId]))
-                    ->groupBy(DB::raw($this->membroReferenciaExpr('igreja')), DB::raw('MONTH(mm.created_at)'))
-                    ->get();
-
-                foreach ($topIgrejaIds as $igrejaChartId) {
-                    $igrejaNome = (string) optional($topIgrejas->firstWhere('id', $igrejaChartId))->nome;
-                    $serie = array_fill(1, 12, 0);
-                    foreach ($evolucaoRows as $row) {
-                        if ((int) $row->igreja_ref_id === (int) $igrejaChartId) {
-                            $serie[(int) $row->mes] = (int) $row->total;
-                        }
-                    }
-
-                    $datasets[] = [
-                        'label' => $igrejaNome ?: ('Igreja #' . $igrejaChartId),
-                        'data' => $this->mapMonthlyValuesToEcclesiasticalOrder($serie),
-                    ];
-                }
-            }
-
+            $datasets = $this->evolucaoIgrejas($topIgrejas, $ano, $igrejaId);
             return response()->json([
                 'chart' => $chart,
                 'ano' => $ano,
@@ -801,7 +597,7 @@ class HomeController extends Controller
             $entradasPorMes = array_fill(1, 12, 0);
             $saidasPorMes = array_fill(1, 12, 0);
 
-            $entradasRows = DB::table('membresia_rolpermanente')
+            $entradasRows = \App\Support\MovimentacoesMembros::base()
                 ->select(DB::raw('MONTH(dt_recepcao) as mes'), DB::raw('COUNT(id) as total'))
                 ->where('distrito_id', $igrejaId)
                 ->whereBetween('dt_recepcao', $this->ecclesiasticalDateRange($ano))
@@ -814,7 +610,7 @@ class HomeController extends Controller
                 $entradasPorMes[(int) $mes] = (int) $total;
             }
 
-            $saidasRows = DB::table('membresia_rolpermanente')
+            $saidasRows = \App\Support\MovimentacoesMembros::base()
                 ->select(DB::raw('MONTH(dt_exclusao) as mes'), DB::raw('COUNT(id) as total'))
                 ->where('distrito_id', $igrejaId)
                 ->whereNotNull('dt_exclusao')
@@ -846,21 +642,11 @@ class HomeController extends Controller
         }
 
         if ($chart === 'distrito_top_igrejas') {
-            $topIgrejas = DB::table('membresia_membros as mm')
-                ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
-                ->join('instituicoes_instituicoes as ii', 'ii.id', '=', DB::raw($this->membroReferenciaExpr('igreja')))
-                ->select('ii.nome', DB::raw('COUNT(mm.id) as total'))
-                ->where('mm.vinculo', 'M')
-                ->whereRaw($this->membroReferenciaExpr('distrito') . ' = ?', [$igrejaId])
-                ->where(function ($query) {
-                    $query->where(function ($sub) {
-                        $sub->where('mm.status', 'A')->where('mr.status', 'A');
-                    })->orWhere('mm.status', 'I');
-                })
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
-                ->when($igrejaDistritoId !== null, fn ($query) => $query->whereRaw($this->membroReferenciaExpr('igreja') . ' = ?', [$igrejaDistritoId]))
+            $topIgrejas = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
+                ->join('instituicoes_instituicoes as ii', 'ii.id', '=', DB::raw('mr.igreja_id'))
+                ->select('ii.nome', DB::raw('COUNT(mr.id) as total'))
+                ->whereRaw('mr.distrito_id' . ' = ?', [$igrejaId])
+                ->when($igrejaDistritoId !== null, fn ($query) => $query->whereRaw('mr.igreja_id' . ' = ?', [$igrejaDistritoId]))
                 ->groupBy('ii.nome')
                 ->orderByDesc('total')
                 ->limit(10)
@@ -880,53 +666,25 @@ class HomeController extends Controller
         }
 
         if ($chart === 'distrito_vinculos') {
-            $vinculoAgg = DB::table('membresia_membros as mm')
-                ->select(
-                    DB::raw("SUM(CASE WHEN mm.vinculo = 'M' THEN 1 ELSE 0 END) as membros"),
-                    DB::raw("SUM(CASE WHEN mm.vinculo = 'C' THEN 1 ELSE 0 END) as congregados"),
-                    DB::raw("SUM(CASE WHEN mm.vinculo = 'V' THEN 1 ELSE 0 END) as visitantes")
-                )
-                ->where('mm.distrito_id', $igrejaId)
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
-                ->when($igrejaDistritoId !== null, fn ($query) => $query->where('mm.igreja_id', $igrejaDistritoId))
-                ->first();
-
             return response()->json([
-                'chart' => $chart,
-                'ano' => $ano,
+                'chart' => $chart, 'ano' => $ano,
                 'labels' => ['Membros', 'Congregados', 'Visitantes'],
-                'datasets' => [
-                    [
-                        'label' => 'Cadastros',
-                        'data' => [
-                            (int) ($vinculoAgg->membros ?? 0),
-                            (int) ($vinculoAgg->congregados ?? 0),
-                            (int) ($vinculoAgg->visitantes ?? 0),
-                        ],
-                    ],
-                ],
+                'datasets' => [[
+                    'label' => 'Cadastros',
+                    'data' => \App\Support\TotaisVinculos::naData('distrito', $igrejaId, $dataReferenciaMembros, null, $igrejaDistritoId),
+                ]],
             ]);
         }
 
         if ($chart === 'distrito_sexo_membros') {
-            $sexoAgg = DB::table('membresia_membros as mm')
-                ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
+            $sexoAgg = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
                 ->select(
                     DB::raw("SUM(CASE WHEN mm.sexo = 'M' THEN 1 ELSE 0 END) as masculino"),
                     DB::raw("SUM(CASE WHEN mm.sexo = 'F' THEN 1 ELSE 0 END) as feminino"),
                     DB::raw("SUM(CASE WHEN mm.sexo IS NULL OR mm.sexo = '' OR mm.sexo NOT IN ('M','F') THEN 1 ELSE 0 END) as nao_informado")
                 )
-                ->where('mm.vinculo', 'M')
-                ->whereRaw($this->membroReferenciaExpr('distrito') . ' = ?', [$igrejaId])
-                ->where(function ($query) {
-                    $query->where(function ($sub) {
-                        $sub->where('mm.status', 'A')->where('mr.status', 'A');
-                    })->orWhere('mm.status', 'I');
-                })
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
-                ->when($igrejaDistritoId !== null, fn ($query) => $query->whereRaw($this->membroReferenciaExpr('igreja') . ' = ?', [$igrejaDistritoId]))
+                ->whereRaw('mr.distrito_id' . ' = ?', [$igrejaId])
+                ->when($igrejaDistritoId !== null, fn ($query) => $query->whereRaw('mr.igreja_id' . ' = ?', [$igrejaDistritoId]))
                 ->first();
 
             return response()->json([
@@ -947,15 +705,11 @@ class HomeController extends Controller
         }
 
         if ($chart === 'distrito_status_rol') {
-            $statusRolAgg = DB::table('membresia_rolpermanente as mr')
-                ->select(
-                    DB::raw("SUM(CASE WHEN mr.status = 'A' THEN 1 ELSE 0 END) as ativos"),
-                    DB::raw("SUM(CASE WHEN mr.status = 'I' THEN 1 ELSE 0 END) as inativos")
-                )
+            $statusRolAgg = \App\Support\MembrosNaData::ultimos($dataReferenciaMembros)
+                ->selectRaw('SUM(CASE WHEN mr.dt_exclusao IS NULL OR mr.dt_exclusao > ? THEN 1 ELSE 0 END) as ativos', [$dataReferenciaMembros])
+                ->selectRaw('SUM(CASE WHEN mr.dt_exclusao <= ? THEN 1 ELSE 0 END) as inativos', [$dataReferenciaMembros])
                 ->where('mr.distrito_id', $igrejaId)
-                ->where('mr.lastrec', 1)
-                ->whereBetween('mr.dt_recepcao', $this->ecclesiasticalDateRange($ano))
-                ->when($igrejaDistritoId !== null, fn ($query) => $query->where('mr.igreja_id', $igrejaDistritoId))
+                ->when(isset($igrejaDistritoId), fn ($query) => $query->where('mr.igreja_id', $igrejaDistritoId))
                 ->first();
 
             return response()->json([
@@ -979,7 +733,7 @@ class HomeController extends Controller
             $saidasPorMes = array_fill(1, 12, 0);
             $crescimentoAcumulado = array_fill(1, 12, 0);
 
-            $entradasRows = DB::table('membresia_rolpermanente')
+            $entradasRows = \App\Support\MovimentacoesMembros::base()
                 ->select(DB::raw('MONTH(dt_recepcao) as mes'), DB::raw('COUNT(id) as total'))
                 ->where('distrito_id', $igrejaId)
                 ->whereBetween('dt_recepcao', $this->ecclesiasticalDateRange($ano))
@@ -991,7 +745,7 @@ class HomeController extends Controller
                 $entradasPorMes[(int) $mes] = (int) $total;
             }
 
-            $saidasRows = DB::table('membresia_rolpermanente')
+            $saidasRows = \App\Support\MovimentacoesMembros::base()
                 ->select(DB::raw('MONTH(dt_exclusao) as mes'), DB::raw('COUNT(id) as total'))
                 ->where('distrito_id', $igrejaId)
                 ->whereNotNull('dt_exclusao')
@@ -1024,7 +778,7 @@ class HomeController extends Controller
         }
 
         if ($chart === 'distrito_crescimento_igrejas') {
-            $rankingCrescimento = DB::table('membresia_rolpermanente as mr')
+            $rankingCrescimento = \App\Support\MovimentacoesMembros::base()
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.igreja_id')
                 ->select(
                     'ii.nome',
@@ -1051,7 +805,7 @@ class HomeController extends Controller
         }
 
         if ($chart === 'distrito_entradas_igrejas') {
-            $rankingEntradas = DB::table('membresia_rolpermanente as mr')
+            $rankingEntradas = \App\Support\MovimentacoesMembros::base()
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.igreja_id')
                 ->select(
                     'ii.nome',
@@ -1078,7 +832,7 @@ class HomeController extends Controller
         }
 
         if ($chart === 'distrito_saidas_igrejas') {
-            $rankingSaidas = DB::table('membresia_rolpermanente as mr')
+            $rankingSaidas = \App\Support\MovimentacoesMembros::base()
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.igreja_id')
                 ->select(
                     'ii.nome',
@@ -1105,35 +859,8 @@ class HomeController extends Controller
         }
 
         if ($chart === 'regiao_evolucao_distritos') {
-            $datasets = [];
-            $serie = array_fill(1, 12, 0);
-            $evolucaoRows = DB::table('membresia_membros as mm')
-                ->join('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
-                ->select(
-                    DB::raw('MONTH(mm.created_at) as mes'),
-                    DB::raw('COUNT(mm.id) as total')
-                )
-                ->where('mm.vinculo', 'M')
-                ->where('mm.status', 'A')
-                ->where('mr.status', 'A')
-                ->where('mr.regiao_id', $igrejaId)
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
-                ->when($distritoRegiaoId !== null, fn ($query) => $query->where('mr.distrito_id', $distritoRegiaoId))
-                ->when($igrejaRegiaoId !== null, fn ($query) => $query->where('mr.igreja_id', $igrejaRegiaoId))
-                ->groupBy(DB::raw('MONTH(mm.created_at)'))
-                ->get();
-
-            foreach ($evolucaoRows as $row) {
-                $serie[(int) $row->mes] = (int) $row->total;
-            }
-
-            $datasets[] = [
-                'label' => 'Região',
-                'data' => $this->mapMonthlyValuesToEcclesiasticalOrder($serie),
-            ];
-
+            $movimentos = $this->movimentosPorMes('regiao_id', $igrejaId, $ano, $distritoRegiaoId, $igrejaRegiaoId);
+            $datasets = [['label' => 'Região', 'data' => $movimentos['crescimento']]];
             return response()->json([
                 'chart' => $chart,
                 'ano' => $ano,
@@ -1146,7 +873,7 @@ class HomeController extends Controller
             $entradasPorMes = array_fill(1, 12, 0);
             $saidasPorMes = array_fill(1, 12, 0);
 
-            $entradasRows = DB::table('membresia_rolpermanente as mr')
+            $entradasRows = \App\Support\MovimentacoesMembros::base()
                 ->select(DB::raw('MONTH(mr.dt_recepcao) as mes'), DB::raw('COUNT(mr.id) as total'))
                 ->where('mr.regiao_id', $igrejaId)
                 ->whereBetween('mr.dt_recepcao', $this->ecclesiasticalDateRange($ano))
@@ -1159,7 +886,7 @@ class HomeController extends Controller
                 $entradasPorMes[(int) $mes] = (int) $total;
             }
 
-            $saidasRows = DB::table('membresia_rolpermanente as mr')
+            $saidasRows = \App\Support\MovimentacoesMembros::base()
                 ->select(DB::raw('MONTH(mr.dt_exclusao) as mes'), DB::raw('COUNT(mr.id) as total'))
                 ->where('mr.regiao_id', $igrejaId)
                 ->whereNotNull('mr.dt_exclusao')
@@ -1185,18 +912,10 @@ class HomeController extends Controller
         }
 
         if ($chart === 'regiao_top_distritos') {
-            $topDistritos = DB::table('membresia_membros as mm')
-                ->join('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
+            $topDistritos = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.distrito_id')
-                ->select('ii.nome', DB::raw('COUNT(mm.id) as total'))
-                ->where('mm.vinculo', 'M')
-                ->where('mm.status', 'A')
-                ->where('mr.status', 'A')
-                ->where('mr.lastrec', 1)
+                ->select('ii.nome', DB::raw('COUNT(mr.id) as total'))
                 ->where('mr.regiao_id', $igrejaId)
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
                 ->when($distritoRegiaoId !== null, fn ($query) => $query->where('mr.distrito_id', $distritoRegiaoId))
                 ->when($igrejaRegiaoId !== null, fn ($query) => $query->where('mr.igreja_id', $igrejaRegiaoId))
                 ->groupBy('ii.nome')
@@ -1216,31 +935,7 @@ class HomeController extends Controller
         }
 
         if ($chart === 'regiao_vinculos') {
-            $membrosAtivos = DB::table('membresia_membros as mm')
-                ->join('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
-                ->where('mm.vinculo', 'M')
-                ->where('mm.status', 'A')
-                ->where('mr.status', 'A')
-                ->where('mr.lastrec', 1)
-                ->where('mr.regiao_id', $igrejaId)
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
-                ->when($distritoRegiaoId !== null, fn ($query) => $query->where('mr.distrito_id', $distritoRegiaoId))
-                ->when($igrejaRegiaoId !== null, fn ($query) => $query->where('mr.igreja_id', $igrejaRegiaoId))
-                ->count();
-
-            $vinculoAgg = DB::table('membresia_membros as mm')
-                ->select(
-                    DB::raw("SUM(CASE WHEN mm.vinculo = 'C' AND mm.status = 'A' THEN 1 ELSE 0 END) as congregados"),
-                    DB::raw("SUM(CASE WHEN mm.vinculo = 'V' THEN 1 ELSE 0 END) as visitantes")
-                )
-                ->where('mm.regiao_id', $igrejaId)
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
-                ->when($distritoRegiaoId !== null, fn ($query) => $query->where('mm.distrito_id', $distritoRegiaoId))
-                ->when($igrejaRegiaoId !== null, fn ($query) => $query->where('mm.igreja_id', $igrejaRegiaoId))
-                ->first();
-
+            $totaisVinculos = \App\Support\TotaisVinculos::naData('regiao', $igrejaId, $dataReferenciaMembros, $distritoRegiaoId, $igrejaRegiaoId);
             return response()->json([
                 'chart' => $chart,
                 'ano' => $ano,
@@ -1248,32 +943,22 @@ class HomeController extends Controller
                 'datasets' => [[
                     'label' => 'Cadastros',
                     'data' => [
-                        (int) $membrosAtivos,
-                        (int) ($vinculoAgg->congregados ?? 0),
-                        (int) ($vinculoAgg->visitantes ?? 0),
+                        ...$totaisVinculos,
                     ],
                 ]],
             ]);
         }
 
         if ($chart === 'regiao_sexo_membros') {
-            $sexoAgg = DB::table('membresia_membros as mm')
-                ->join('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
+            $sexoAgg = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
                 ->select(
                     DB::raw("SUM(CASE WHEN mm.sexo = 'M' THEN 1 ELSE 0 END) as masculino"),
                     DB::raw("SUM(CASE WHEN mm.sexo = 'F' THEN 1 ELSE 0 END) as feminino"),
                     DB::raw("SUM(CASE WHEN mm.sexo IS NULL OR mm.sexo = '' OR mm.sexo NOT IN ('M','F') THEN 1 ELSE 0 END) as nao_informado")
                 )
-                ->where('mm.vinculo', 'M')
-                ->whereRaw($this->membroReferenciaExpr('regiao') . ' = ?', [$igrejaId])
-                ->where('mm.status', 'A')
-                ->where('mr.status', 'A')
-                ->where('mr.lastrec', 1)
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
-                ->when($distritoRegiaoId !== null, fn ($query) => $query->whereRaw($this->membroReferenciaExpr('distrito') . ' = ?', [$distritoRegiaoId]))
-                ->when($igrejaRegiaoId !== null, fn ($query) => $query->whereRaw($this->membroReferenciaExpr('igreja') . ' = ?', [$igrejaRegiaoId]))
+                ->whereRaw('mr.regiao_id' . ' = ?', [$igrejaId])
+                ->when($distritoRegiaoId !== null, fn ($query) => $query->whereRaw('mr.distrito_id' . ' = ?', [$distritoRegiaoId]))
+                ->when($igrejaRegiaoId !== null, fn ($query) => $query->whereRaw('mr.igreja_id' . ' = ?', [$igrejaRegiaoId]))
                 ->first();
 
             return response()->json([
@@ -1292,21 +977,13 @@ class HomeController extends Controller
         }
 
         if ($chart === 'regiao_status_rol') {
-            $funcoesAgg = DB::table('membresia_membros as mm')
-                ->join('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')->where('mr.lastrec', 1);
-                })
+            $funcoesAgg = \App\Support\MembrosNaData::comCadastro($dataReferenciaMembros)
                 ->leftJoin('membresia_funcoeseclesiasticas as mfe', 'mfe.id', '=', 'mm.funcao_eclesiastica_id')
                 ->select(
                     DB::raw("COALESCE(NULLIF(TRIM(mfe.descricao), ''), 'Sem função') as funcao"),
-                    DB::raw('COUNT(mm.id) as total')
+                    DB::raw('COUNT(mr.id) as total')
                 )
-                ->where('mm.vinculo', 'M')
-                ->where('mm.status', 'A')
-                ->where('mr.status', 'A')
-                ->where('mr.lastrec', 1)
                 ->where('mr.regiao_id', $igrejaId)
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
                 ->when($distritoRegiaoId !== null, fn ($query) => $query->where('mr.distrito_id', $distritoRegiaoId))
                 ->when($igrejaRegiaoId !== null, fn ($query) => $query->where('mr.igreja_id', $igrejaRegiaoId))
                 ->groupBy('mm.funcao_eclesiastica_id', 'mfe.descricao')
@@ -1336,7 +1013,7 @@ class HomeController extends Controller
             $saidasPorMes = array_fill(1, 12, 0);
             $crescimentoAcumulado = array_fill(1, 12, 0);
 
-            $entradasRows = DB::table('membresia_rolpermanente as mr')
+            $entradasRows = \App\Support\MovimentacoesMembros::base()
                 ->select(DB::raw('MONTH(mr.dt_recepcao) as mes'), DB::raw('COUNT(mr.id) as total'))
                 ->where('mr.regiao_id', $igrejaId)
                 ->whereBetween('mr.dt_recepcao', $this->ecclesiasticalDateRange($ano))
@@ -1349,7 +1026,7 @@ class HomeController extends Controller
                 $entradasPorMes[(int) $mes] = (int) $total;
             }
 
-            $saidasRows = DB::table('membresia_rolpermanente as mr')
+            $saidasRows = \App\Support\MovimentacoesMembros::base()
                 ->select(DB::raw('MONTH(mr.dt_exclusao) as mes'), DB::raw('COUNT(mr.id) as total'))
                 ->where('mr.regiao_id', $igrejaId)
                 ->whereNotNull('mr.dt_exclusao')
@@ -1381,7 +1058,7 @@ class HomeController extends Controller
         }
 
         if ($chart === 'regiao_crescimento_distritos') {
-            $rankingCrescimento = DB::table('membresia_rolpermanente as mr')
+            $rankingCrescimento = \App\Support\MovimentacoesMembros::base()
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.distrito_id')
                 ->select(
                     'ii.nome',
@@ -1407,7 +1084,7 @@ class HomeController extends Controller
         }
 
         if ($chart === 'regiao_entradas_igrejas') {
-            $rankingEntradas = DB::table('membresia_rolpermanente as mr')
+            $rankingEntradas = \App\Support\MovimentacoesMembros::base()
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.igreja_id')
                 ->select(
                     'ii.nome',
@@ -1433,7 +1110,7 @@ class HomeController extends Controller
         }
 
         if ($chart === 'regiao_saidas_igrejas') {
-            $rankingSaidas = DB::table('membresia_rolpermanente as mr')
+            $rankingSaidas = \App\Support\MovimentacoesMembros::base()
                 ->join('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.igreja_id')
                 ->select(
                     'ii.nome',
@@ -1549,50 +1226,89 @@ class HomeController extends Controller
 
     private function sanitizeIgrejaDistritoId($value, int $distritoId): ?int
     {
-        $igrejaId = (int) $value;
-        if ($igrejaId <= 0) {
+        $igrejaId = $this->idFiltroInstituicao($value, 'igreja_id');
+        if ($igrejaId === null) {
             return null;
         }
 
-        $exists = DB::table('membresia_membros')
-            ->where('distrito_id', $distritoId)
-            ->where('igreja_id', $igrejaId)
+        $exists = DB::table('instituicoes_instituicoes')
+            ->where('instituicao_pai_id', $distritoId)
+            ->where('tipo_instituicao_id', InstituicoesTipoInstituicao::IGREJA_LOCAL)
+            ->where('id', $igrejaId)
+            ->whereNull('deleted_at')
             ->exists();
 
-        return $exists ? $igrejaId : null;
+        if (!$exists) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['igreja_id' => 'Igreja fora do distrito selecionado.']);
+        }
+
+        return $igrejaId;
     }
 
     private function sanitizeDistritoRegiaoId($value, int $regiaoId): ?int
     {
-        $distritoId = (int) $value;
-        if ($distritoId <= 0) {
+        $distritoId = $this->idFiltroInstituicao($value, 'distrito_id');
+        if ($distritoId === null) {
             return null;
         }
 
-        $exists = DB::table('membresia_membros')
-            ->where('regiao_id', $regiaoId)
-            ->where('distrito_id', $distritoId)
+        $exists = DB::table('instituicoes_instituicoes')
+            ->where('instituicao_pai_id', $regiaoId)
+            ->where('tipo_instituicao_id', InstituicoesTipoInstituicao::DISTRITO)
+            ->where('id', $distritoId)
+            ->whereNull('deleted_at')
             ->exists();
 
-        return $exists ? $distritoId : null;
+        if (!$exists) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['distrito_id' => 'Distrito fora da regiao selecionada.']);
+        }
+
+        return $distritoId;
     }
 
     private function sanitizeIgrejaRegiaoId($value, int $regiaoId, ?int $distritoId = null): ?int
     {
-        $igrejaId = (int) $value;
-        if ($igrejaId <= 0) {
+        $igrejaId = $this->idFiltroInstituicao($value, 'igreja_id');
+        if ($igrejaId === null) {
             return null;
         }
 
-        $query = DB::table('membresia_membros')
-            ->where('regiao_id', $regiaoId)
-            ->where('igreja_id', $igrejaId);
+        $query = DB::table('instituicoes_instituicoes as igreja')
+            ->join('instituicoes_instituicoes as distrito', 'distrito.id', '=', 'igreja.instituicao_pai_id')
+            ->where('distrito.instituicao_pai_id', $regiaoId)
+            ->where('distrito.tipo_instituicao_id', InstituicoesTipoInstituicao::DISTRITO)
+            ->where('igreja.tipo_instituicao_id', InstituicoesTipoInstituicao::IGREJA_LOCAL)
+            ->whereNull('igreja.deleted_at')->whereNull('distrito.deleted_at')
+            ->where('igreja.id', $igrejaId);
 
         if ($distritoId !== null) {
-            $query->where('distrito_id', $distritoId);
+            $query->where('distrito.id', $distritoId);
         }
 
-        return $query->exists() ? $igrejaId : null;
+        if (!$query->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['igreja_id' => 'Igreja fora da regiao ou distrito selecionado.']);
+        }
+
+        return $igrejaId;
+    }
+
+    private function idFiltroInstituicao($value, string $campo): ?int
+    {
+        if ($value === null || $value === '' || $value === 'all') {
+            return null;
+        }
+        if (!ctype_digit((string) $value) || (int) $value <= 0) {
+            throw \Illuminate\Validation\ValidationException::withMessages([$campo => 'Instituicao invalida.']);
+        }
+
+        return (int) $value;
+    }
+
+    private function dataReferenciaMembros(int $ano): string
+    {
+        return $ano === (int) Carbon::today()->year
+            ? Carbon::today()->toDateString()
+            : $this->ecclesiasticalDateRange($ano)[1]->toDateString();
     }
 
     private function ecclesiasticalDateRange(int $ano): array
@@ -1637,89 +1353,28 @@ class HomeController extends Controller
         return $this->ecclesiasticalCountSql($entradaColumn, $ano) . ' - ' . $this->ecclesiasticalCountSql($saidaColumn, $ano);
     }
 
-    private function membroReferenciaExpr(string $campo): string
-    {
-        $allowed = ['igreja', 'distrito', 'regiao'];
-        if (!in_array($campo, $allowed, true)) {
-            throw new \InvalidArgumentException('Campo de referência inválido.');
-        }
-
-        $column = $campo . '_id';
-
-        return "CASE WHEN mm.status = 'A' THEN mr.{$column} ELSE mm.{$column} END";
-    }
-
     private function buildVinculoPorMes(int $igrejaId, int $ano, string $vinculo, ?string $sexo = null, ?string $status = null): array
     {
         if ($vinculo === 'M') {
-            $ativosQuery = DB::table('membresia_membros as mm')
-                ->join('membresia_rolpermanente as mr', 'mr.membro_id', '=', 'mm.id')
-                ->select(
-                    DB::raw('MONTH(mm.created_at) as month'),
-                    DB::raw('COUNT(*) as count')
-                )
-                ->where('mm.vinculo', 'M')
-                ->where('mm.status', 'A')
-                ->where('mr.status', 'A')
-                ->where('mr.lastrec', 1)
-                ->where('mr.igreja_id', $igrejaId)
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
-                ->groupBy(DB::raw('MONTH(mm.created_at)'))
-                ->orderBy(DB::raw('MONTH(mm.created_at)'));
-
-            $inativosQuery = DB::table('membresia_membros as mm')
-                ->select(
-                    DB::raw('MONTH(mm.created_at) as month'),
-                    DB::raw('COUNT(*) as count')
-                )
-                ->where('mm.vinculo', 'M')
-                ->where('mm.status', 'I')
-                ->where('mm.igreja_id', $igrejaId)
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
-                ->groupBy(DB::raw('MONTH(mm.created_at)'))
-                ->orderBy(DB::raw('MONTH(mm.created_at)'));
-
-            if ($sexo !== null) {
-                $ativosQuery->where('mm.sexo', $sexo);
-                $inativosQuery->where('mm.sexo', $sexo);
-            }
-
+            $referencia = $this->dataReferenciaMembros($ano);
+            $query = \App\Support\MembrosNaData::ultimos($referencia)
+                ->leftJoin('membresia_membros as mm', 'mm.id', '=', 'mr.membro_id')
+                ->where('mr.igreja_id', $igrejaId);
             if ($status === 'A') {
-                $resultByMonth = $ativosQuery->get()->pluck('count', 'month')->toArray();
+                $query->where(fn ($q) => $q->whereNull('mr.dt_exclusao')->orWhere('mr.dt_exclusao', '>', $referencia));
             } elseif ($status === 'I') {
-                $resultByMonth = $inativosQuery->get()->pluck('count', 'month')->toArray();
-            } else {
-                $ativosByMonth = $ativosQuery->get()->pluck('count', 'month')->toArray();
-                $inativosByMonth = $inativosQuery->get()->pluck('count', 'month')->toArray();
-                $resultByMonth = [];
-                for ($mes = 1; $mes <= 12; $mes++) {
-                    $resultByMonth[$mes] = (int) ($ativosByMonth[$mes] ?? 0) + (int) ($inativosByMonth[$mes] ?? 0);
-                }
+                $query->where('mr.dt_exclusao', '<=', $referencia);
             }
         } else {
-            $query = DB::table('membresia_membros as mm')->select(
-                DB::raw('MONTH(mm.created_at) as month'),
-                DB::raw('COUNT(*) as count')
-            )
-                ->where('mm.vinculo', $vinculo)
-                ->where('mm.igreja_id', $igrejaId)
-                ->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
-                ->groupBy(DB::raw('MONTH(mm.created_at)'))
-                ->orderBy(DB::raw('MONTH(mm.created_at)'));
-
-            if ($sexo !== null) {
-                $query->where('mm.sexo', $sexo);
-            }
-
-            if ($status !== null) {
-                $query->where('mm.status', $status);
-            }
-
-            $resultByMonth = $query->get()
-                ->pluck('count', 'month')
-                ->toArray();
+            $query = DB::table('membresia_membros as mm')->where('mm.vinculo', $vinculo)
+                ->where('mm.igreja_id', $igrejaId)->whereNull('mm.deleted_at')
+                ->when($status !== null, fn ($q) => $q->where('mm.status', $status));
         }
-
+        // This chart groups cadastros by creation month, not the total stock or reception events.
+        $resultByMonth = $query->whereBetween('mm.created_at', $this->ecclesiasticalDateRange($ano))
+            ->when($sexo !== null, fn ($q) => $q->where('mm.sexo', $sexo))
+            ->selectRaw('MONTH(mm.created_at) as month, COUNT(*) as count')
+            ->groupBy(DB::raw('MONTH(mm.created_at)'))->pluck('count', 'month');
         $fullResult = array_fill(1, 12, 0);
         foreach ($resultByMonth as $month => $count) {
             $fullResult[(int) $month] = (int) $count;
@@ -1728,9 +1383,53 @@ class HomeController extends Controller
         return $this->mapMonthlyValuesToEcclesiasticalOrder($fullResult);
     }
 
+    private function evolucaoIgrejas($igrejas, int $ano, int $distritoId): array
+    {
+        [$inicio, $fim] = $this->ecclesiasticalDateRange($ano);
+        $series = [];
+        foreach ($igrejas as $igreja) {
+            $series[$igreja->id] = array_fill(1, 12, 0);
+        }
+        foreach (['dt_recepcao' => 1, 'dt_exclusao' => -1] as $campo => $sinal) {
+            $contagens = \App\Support\MovimentacoesMembros::periodo($campo, $inicio, $fim)
+                ->where('mr.distrito_id', $distritoId)->whereIn('mr.igreja_id', array_keys($series))
+                ->select('mr.igreja_id')->selectRaw('MONTH(mr.'.$campo.') as mes, COUNT(*) as total')
+                ->groupBy('mr.igreja_id', DB::raw('MONTH(mr.'.$campo.')'))->get();
+            foreach ($contagens as $contagem) {
+                $series[$contagem->igreja_id][(int) $contagem->mes] += $sinal * (int) $contagem->total;
+            }
+        }
+
+        return $igrejas->map(fn ($igreja) => [
+            'label' => $igreja->nome,
+            'data' => $this->mapMonthlyValuesToEcclesiasticalOrder($series[$igreja->id]),
+        ])->values()->all();
+    }
+
+    private function movimentosPorMes(string $coluna, int $id, int $ano, ?int $distritoId = null, ?int $igrejaId = null): array
+    {
+        if (!in_array($coluna, ['regiao_id', 'distrito_id', 'igreja_id'], true)) {
+            throw new \InvalidArgumentException('Escopo de movimentacao invalido.');
+        }
+        [$inicio, $fim] = $this->ecclesiasticalDateRange($ano);
+        $series = [];
+        foreach (['entradas' => 'dt_recepcao', 'saidas' => 'dt_exclusao'] as $nome => $campo) {
+            $contagens = \App\Support\MovimentacoesMembros::periodo($campo, $inicio, $fim)
+                ->where('mr.'.$coluna, $id)
+                ->when($distritoId !== null, fn ($q) => $q->where('mr.distrito_id', $distritoId))
+                ->when($igrejaId !== null, fn ($q) => $q->where('mr.igreja_id', $igrejaId))
+                ->selectRaw('MONTH(mr.'.$campo.') as mes, COUNT(*) as total')
+                ->groupBy(DB::raw('MONTH(mr.'.$campo.')'))->pluck('total', 'mes');
+            $series[$nome] = array_map(fn ($mes) => (int) ($contagens[$mes] ?? 0), $this->ecclesiasticalMonthOrder());
+        }
+        $series['crescimento'] = array_map(fn ($entrada, $saida) => $entrada - $saida, $series['entradas'], $series['saidas']);
+
+        return $series;
+    }
+
     private function buildRolPorMes(int $igrejaId, int $ano): array
     {
-        $entradasRolPorMes = DB::table('membresia_rolpermanente')
+        $entradasRolPorMes = \App\Support\MovimentacoesMembros::base()
             ->select(
                 DB::raw('MONTH(dt_recepcao) as month'),
                 DB::raw('COUNT(*) as count')
@@ -1743,7 +1442,7 @@ class HomeController extends Controller
             ->pluck('count', 'month')
             ->toArray();
 
-        $saidasRolPorMes = DB::table('membresia_rolpermanente')
+        $saidasRolPorMes = \App\Support\MovimentacoesMembros::base()
             ->select(
                 DB::raw('MONTH(dt_exclusao) as month'),
                 DB::raw('COUNT(*) as count')

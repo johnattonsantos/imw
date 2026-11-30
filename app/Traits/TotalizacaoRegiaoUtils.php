@@ -169,12 +169,9 @@ trait TotalizacaoRegiaoUtils
     {
 
         $instituicoes = DB::table('instituicoes_instituicoes as ii')
-            ->selectRaw('COUNT(DISTINCT mm.id) as total, ii.nome')
-            ->leftJoin('membresia_membros as mm', function ($join) use ($dataInicial, $dataFinal) {
-                $join->on('mm.distrito_id', '=', 'ii.id')
-                    ->where('mm.status', 'A')
-                    ->where('mm.vinculo', 'M')
-                    ->whereBetween('mm.created_at', [$dataInicial, $dataFinal]);
+            ->selectRaw('COUNT(DISTINCT mm.membro_id) as total, ii.nome')
+            ->leftJoinSub(\App\Support\MembrosNaData::ativos($dataFinal)->where('mr.regiao_id', $regiaoId)->select('mr.*'), 'mm', function ($join) {
+                $join->on('mm.distrito_id', '=', 'ii.id');
             })
             ->where('ii.regiao_id', $regiaoId)
             ->where('ii.tipo_instituicao_id', InstituicoesTipoInstituicao::DISTRITO)
@@ -244,10 +241,8 @@ trait TotalizacaoRegiaoUtils
 
         $instituicoes = DB::table('instituicoes_instituicoes as ii')
             ->selectRaw('COUNT(mm.id) as total, ii.nome')
-            ->leftJoin('membresia_membros as mm', function ($join) use ($dataInicial, $dataFinal) {
-                $join->on('mm.igreja_id', '=', 'ii.id')
-                    ->where('mm.status', 'A')
-                    ->whereBetween('mm.created_at', [$dataInicial, $dataFinal]);
+            ->leftJoinSub(\App\Support\MembrosNaData::ativos($dataFinal)->where('mr.regiao_id', $regiaoId)->select('mr.*'), 'mm', function ($join) {
+                $join->on('mm.igreja_id', '=', 'ii.id');
             })
             ->where('ii.regiao_id', $regiaoId)
             ->where('ii.tipo_instituicao_id', InstituicoesTipoInstituicao::IGREJA_LOCAL)
@@ -274,20 +269,10 @@ trait TotalizacaoRegiaoUtils
     private static function fetchRankingCrescimento($dataFinal, $dataInicial, $regiaoId, $coluna, $tipo, $crescimento)
     {
         // The opening balance precedes actions on the first day of the selected period.
-        $base = DB::table('membresia_rolpermanente as base')
-            ->selectRaw('COUNT(DISTINCT base.membro_id)')
-            ->whereColumn('base.'.$coluna, 'ii.id')
-            ->where('base.regiao_id', $regiaoId)->whereNull('base.deleted_at')
-            ->where('base.dt_recepcao', '<', $dataInicial)
-            ->where(fn ($query) => $query->whereNull('base.dt_exclusao')->orWhere('base.dt_exclusao', '>=', $dataInicial));
-
-        $saldoFinal = DB::table('membresia_rolpermanente as encerramento')
-            ->selectRaw('COUNT(DISTINCT encerramento.membro_id)')
-            ->whereColumn('encerramento.'.$coluna, 'ii.id')
-            ->where('encerramento.regiao_id', $regiaoId)->whereNull('encerramento.deleted_at')
-            ->where('encerramento.dt_recepcao', '<=', $dataFinal)
-            ->where(fn ($query) => $query->whereNull('encerramento.dt_exclusao')->orWhere('encerramento.dt_exclusao', '>', $dataFinal));
-
+        $base = \App\Support\MembrosNaData::ativos($dataInicial, true)
+            ->selectRaw('COUNT(*)')->whereColumn('mr.'.$coluna, 'ii.id')->where('mr.regiao_id', $regiaoId);
+        $saldoFinal = \App\Support\MembrosNaData::ativos($dataFinal)
+            ->selectRaw('COUNT(*)')->whereColumn('mr.'.$coluna, 'ii.id')->where('mr.regiao_id', $regiaoId);
         $query = DB::table('instituicoes_instituicoes as ii')
             ->select('ii.nome')
             ->selectSub($base, 'base_inicial')

@@ -141,55 +141,13 @@ class MapaoRegionalService
 
     private function totalMembrosQuantidadeMembros(int $regiaoId, Carbon $dataFinal): int
     {
-        $distritoIds = DB::table('instituicoes_instituicoes')
-            ->where('instituicao_pai_id', $regiaoId)
-            ->where('tipo_instituicao_id', InstituicoesTipoInstituicao::DISTRITO)
-            ->whereNull('data_encerramento')
-            ->pluck('id')
-            ->toArray();
-
-        if (empty($distritoIds)) {
-            return 0;
-        }
-
-        $resultado = DB::table('instituicoes_instituicoes as ii')
-            ->selectRaw(
-                "COUNT(CASE
-                    WHEN mr.dt_recepcao <= ? AND (mr.dt_exclusao IS NULL OR mr.dt_exclusao > ?) THEN mm.id
-                    ELSE NULL
-                END) AS total_ate_datafinal",
-                [$dataFinal->toDateString(), $dataFinal->toDateString()]
-            )
-            ->leftJoin('membresia_membros as mm', function ($join) {
-                $join->on('ii.id', '=', 'mm.igreja_id')
-                    ->where('mm.vinculo', 'M')
-                    ->where('mm.status', 'A');
-            })
-            ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                $join->on('mr.membro_id', '=', 'mm.id');
-            })
-            ->whereIn('ii.instituicao_pai_id', $distritoIds)
-            ->where('ii.ativo', 1)
-            ->first();
-
-        return (int) ($resultado->total_ate_datafinal ?? 0);
+        return \App\Support\MembrosNaData::ativos($dataFinal)
+            ->where('mr.regiao_id', $regiaoId)->count();
     }
 
     private function totalCongregadosRelatorio(int $regiaoId): int
     {
-        return (int) DB::table('membresia_membros as mm')
-            ->leftJoin('membresia_contatos as mc', function ($join) {
-                $join->on('mc.membro_id', '=', 'mm.id')
-                    ->whereNull('mc.deleted_at');
-            })
-            ->leftJoin('congregacoes_congregacoes as cc', 'cc.id', '=', 'mm.congregacao_id')
-            ->leftJoin('instituicoes_instituicoes as igreja', 'igreja.id', '=', 'mm.igreja_id')
-            ->leftJoin('instituicoes_instituicoes as dist', 'dist.id', '=', 'igreja.instituicao_pai_id')
-            ->whereNull('mm.deleted_at')
-            ->where('mm.vinculo', 'C')
-            ->where('mm.status', 'A')
-            ->where('dist.instituicao_pai_id', $regiaoId)
-            ->count('mm.id');
+        return \App\Support\TotaisVinculos::cadastros('C')->where('mm.regiao_id', $regiaoId)->count();
     }
 
     private function totalClerigos(int $regiaoId): int
@@ -361,15 +319,8 @@ class MapaoRegionalService
 
     private function totalMembrosNaData(int $regiaoId, Carbon $data): int
     {
-        return (int) DB::table('membresia_rolpermanente')
-            ->where('regiao_id', $regiaoId)
-            ->whereNull('deleted_at')
-            ->where('dt_recepcao', '<=', $data->toDateString())
-            ->where(function ($query) use ($data) {
-                $query->whereNull('dt_exclusao')
-                    ->orWhere('dt_exclusao', '>', $data->toDateString());
-            })
-            ->count();
+        return \App\Support\MembrosNaData::ativos($data)
+            ->where('mr.regiao_id', $regiaoId)->count();
     }
 
     private function detalhesRolPermanentePorIgreja(
@@ -379,7 +330,7 @@ class MapaoRegionalService
         Carbon $dataInicial,
         Carbon $dataFinal
     ) {
-        return DB::table('membresia_rolpermanente as mr')
+        return \App\Support\MovimentacoesMembros::base()
             ->leftJoin('instituicoes_instituicoes as igreja', 'igreja.id', '=', 'mr.igreja_id')
             ->leftJoin('instituicoes_instituicoes as distrito', 'distrito.id', '=', 'mr.distrito_id')
             ->select(
@@ -390,8 +341,6 @@ class MapaoRegionalService
                 DB::raw('COUNT(mr.id) as total')
             )
             ->where('mr.regiao_id', $regiaoId)
-            ->where('mr.status', $status)
-            ->whereNull('mr.deleted_at')
             ->whereBetween("mr.$campoData", [$dataInicial->toDateString(), $dataFinal->toDateString()])
             ->groupBy('mr.igreja_id', 'igreja.nome', 'mr.distrito_id', 'distrito.nome')
             ->orderBy('distrito.nome')

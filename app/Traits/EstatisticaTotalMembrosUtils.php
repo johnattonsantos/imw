@@ -11,40 +11,19 @@ trait EstatisticaTotalMembrosUtils
 {
     public static function fetch($regiaoId): Collection
     {
-        $result = [];
-        if ($regiaoId != "all") {
-            $result = DB::table('instituicoes_instituicoes as ii')
-                ->leftJoin('membresia_membros as mm', 'mm.distrito_id', '=', 'ii.id')
-                ->select(
-                    'ii.id as distrito_id',
-                    'ii.nome as instituicao',
-                    DB::raw('COALESCE(COUNT(DISTINCT mm.id), 0) as total')
-                )
-                ->where(['ii.regiao_id' => $regiaoId, 'ii.tipo_instituicao_id' => 2, 'ii.ativo' => 1, 'mm.status' => 'A', 'mm.vinculo' => 'M'])
-                ->groupBy('ii.id', 'ii.nome')
-                ->orderByDesc('total')
-                // ->where('ii.regiao_id', $regiaoId)
-                // ->groupBy('ii.id', 'ii.nome')
-                ->orderByDesc('total', 'DESC')
-                ->get();
+        $query = \App\Support\MembrosNaData::ativos()
+            ->leftJoin('instituicoes_instituicoes as ii', 'ii.id', '=', 'mr.distrito_id');
+        if ($regiaoId != 'all') {
+            $result = $query->where('mr.regiao_id', $regiaoId)
+                ->select('mr.distrito_id', 'ii.nome as instituicao')
+                ->selectRaw('COUNT(*) as total')->groupBy('mr.distrito_id', 'ii.nome')
+                ->orderByDesc('total')->get();
         } else {
-            $result = DB::table('instituicoes_instituicoes as ii')
-                ->leftJoin('membresia_membros as mm', 'mm.distrito_id', '=', 'ii.id')
-                ->leftJoin('instituicoes_instituicoes as ii_nome', 'ii.regiao_id', '=', 'ii_nome.id')
-                ->select(
-                    'ii.regiao_id',
-                    'ii_nome.nome as instituicao',
-                    DB::raw('COALESCE(COUNT(DISTINCT mm.id), 0) as total')
-                )
-                ->where('ii.tipo_instituicao_id', 2)
-                ->where('ii.ativo', 1)
-                ->where('mm.status', 'A')
-                ->where('mm.vinculo', 'M')
-                ->groupBy('ii.regiao_id', 'ii_nome.nome')
-                ->orderByDesc('total')
-                ->get();
+            $result = $query->leftJoin('instituicoes_instituicoes as regiao', 'regiao.id', '=', 'mr.regiao_id')
+                ->select('mr.regiao_id', 'regiao.nome as instituicao')
+                ->selectRaw('COUNT(*) as total')->groupBy('mr.regiao_id', 'regiao.nome')
+                ->orderByDesc('total')->get();
         }
-
         $total = $result->sum('total');
 
         $totalMembros = $result->map(function ($escolaridade) use ($total) {

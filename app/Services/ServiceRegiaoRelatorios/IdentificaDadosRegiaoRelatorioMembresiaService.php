@@ -130,18 +130,16 @@ class IdentificaDadosRegiaoRelatorioMembresiaService
                               WHEN telefone_alternativo IS NOT NULL AND telefone_alternativo <> '' THEN telefone_alternativo
                               ELSE telefone_whatsapp END contato FROM membresia_contatos WHERE membro_id = membresia_membros.id) AS telefone"), 
                 'membresia_membros.status', 'membresia_membros.vinculo', 'membresia_membros.data_nascimento', 'membresia_rolpermanente.dt_recepcao', 'recepcao_modo.nome as recepcao_modo', 'membresia_rolpermanente.dt_exclusao', 'exclusao_modo.nome as exclusao_modo', 'congregacao.nome as congregacao_nome')
-            ->join('instituicoes_instituicoes as distrito', 'distrito.id', 'membresia_membros.distrito_id')
-            ->join('instituicoes_instituicoes as igreja', 'igreja.id', 'membresia_membros.igreja_id')
-            ->leftJoin('congregacoes_congregacoes as congregacao', 'congregacao.id', 'membresia_membros.congregacao_id')
             ->join('membresia_rolpermanente', 'membresia_rolpermanente.membro_id', 'membresia_membros.id')
+            ->join('instituicoes_instituicoes as distrito', 'distrito.id', $params['situacao'] === 'ativos' ? 'membresia_rolpermanente.distrito_id' : 'membresia_membros.distrito_id')
+            ->join('instituicoes_instituicoes as igreja', 'igreja.id', $params['situacao'] === 'ativos' ? 'membresia_rolpermanente.igreja_id' : 'membresia_membros.igreja_id')
+            ->leftJoin('congregacoes_congregacoes as congregacao', 'congregacao.id', 'membresia_membros.congregacao_id')
             ->leftJoin('membresia_situacoes as recepcao_modo', 'recepcao_modo.id', 'membresia_rolpermanente.modo_recepcao_id')
             ->leftJoin('membresia_situacoes as exclusao_modo', 'exclusao_modo.id', 'membresia_rolpermanente.modo_exclusao_id')
-            ->when($params['situacao'] == 'ativos', function ($query) {
-                $query->where(function ($query) {
-                    $query->withoutGlobalScopes();
-                    $query->where('membresia_rolpermanente.status', 'A');
-                    $query->where('membresia_membros.status', 'A');
-                });
+            ->when($params['situacao'] == 'ativos', function ($query) use ($regiaoId) {
+                $query->withoutGlobalScope(\Illuminate\Database\Eloquent\SoftDeletingScope::class)
+                    ->whereIn('membresia_rolpermanente.id', \App\Support\MembrosNaData::ativos()
+                        ->where('mr.regiao_id', $regiaoId)->select('mr.id'));
             })
             ->when($params['situacao'] == 'inativos', function ($query) {
                 $query->where(function ($query) {
@@ -174,7 +172,7 @@ class IdentificaDadosRegiaoRelatorioMembresiaService
                 }
             })
             ->when($params['distritoId'], fn ($query) => $query->where('distrito.id', $params['distritoId']))
-            ->where('membresia_membros.vinculo', $params['vinculo'])
+            ->when($params['situacao'] !== 'ativos', fn ($query) => $query->where('membresia_membros.vinculo', $params['vinculo']))
             ->where('distrito.instituicao_pai_id', $regiaoId);
 
             if($ordem == 'distrito-down'){
