@@ -15,11 +15,10 @@ class PerfilMembrosExcluidosService
         $regiao = self::fetchtSessionRegiao();
         $idade = 'TIMESTAMPDIFF(YEAR, mm.data_nascimento, CURDATE())';
 
-        $membros = DB::table('membresia_rolpermanente as mr')
-            ->join('membresia_membros as mm', 'mm.id', '=', 'mr.membro_id')
-            ->join('instituicoes_instituicoes as igreja', 'igreja.id', '=', 'mr.igreja_id')
-            ->join('instituicoes_instituicoes as distrito', 'distrito.id', '=', 'igreja.instituicao_pai_id')
-            ->join('instituicoes_instituicoes as regiao', 'regiao.id', '=', 'distrito.instituicao_pai_id')
+        $membros = \App\Support\MovimentacoesMembros::periodo('dt_exclusao', $dataInicial, $dataFinal)
+            ->leftJoin('membresia_membros as mm', 'mm.id', '=', 'mr.membro_id')
+            ->leftJoin('instituicoes_instituicoes as igreja', 'igreja.id', '=', 'mr.igreja_id')
+            ->leftJoin('instituicoes_instituicoes as distrito', 'distrito.id', '=', 'mr.distrito_id')
             ->leftJoin('membresia_formacoes as escolaridade', function ($join) {
                 $join->on('escolaridade.id', '=', 'mm.escolaridade_id')
                     ->whereNull('escolaridade.deleted_at');
@@ -32,11 +31,8 @@ class PerfilMembrosExcluidosService
                 $join->on('modo.id', '=', 'mr.modo_exclusao_id')
                     ->whereNull('modo.deleted_at');
             })
-            ->whereNull('mr.deleted_at')
             ->whereNotNull('mr.dt_exclusao')
-            ->where('mm.vinculo', MembresiaMembro::VINCULO_MEMBRO)
-            ->where('regiao.id', $regiao->id)
-            ->whereBetween('mr.dt_exclusao', [$dataInicial, $dataFinal])
+            ->where('mr.regiao_id', $regiao->id)
             ->select([
                 'distrito.nome as distrito',
                 'igreja.nome as igreja',

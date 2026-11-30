@@ -13,6 +13,8 @@ class GetEstatisticaAnoEclesiasticoTodosService
     public function execute(array $params = [])
     {
         $getIgrejas = app(GetIgrejas::class)->execute(['somente_ativas' => false]);
+        $params['_catalogo_R'] = \App\Support\MovimentacoesMembros::catalogo('R');
+        $params['_catalogo_E'] = \App\Support\MovimentacoesMembros::catalogo('E');
     
         $membresias = [];
         foreach($getIgrejas as $igreja){
@@ -21,7 +23,9 @@ class GetEstatisticaAnoEclesiasticoTodosService
             $membrosRecebidos =  $this->handleEstatisticaRecepcao($igreja->id, $params);            
             $membrosExcluidos =  $this->handleEstatisticaExclusao($igreja->id, $params);
             $rolAtual         =  $this->handleTotalRolAtual($igreja->id, $params);
-            $rolAnterior      =  $this->handleTotalRolAnterior($rolAtual, $membrosRecebidos, $membrosExcluidos);
+            $rolAnterior      =  \App\Support\MembrosNaData::porSexo(
+                \App\Support\MembrosNaData::comCadastro($params['data_inicial'] ?? Carbon::today()->startOfYear(), true)->where('mr.igreja_id', $igreja->id)
+            );
             $membresias [] = [
                 'igreja'           =>  $igreja,
                 //'ano'              =>  $ano,
@@ -46,125 +50,22 @@ class GetEstatisticaAnoEclesiasticoTodosService
 
     private function handleEstatisticaRecepcao($igrejaId, $params)
     {
-        $dataInicial = isset($params['data_inicial']) ? $params['data_inicial'] : '';
-        $dataFinal = isset($params['data_final']) ? $params['data_final'] : '';
-        $query = "SELECT 
-            descricao,
-            
-            (	SELECT count(*) 
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mr.membro_id = mm.id
-                AND mr.modo_recepcao_id = ms.id
-                AND dt_recepcao BETWEEN '$dataInicial' AND '$dataFinal'
-                AND mr.igreja_id = $igrejaId
-                AND mm.sexo = 'M'	) sexo_masculino,
-                
-            (	SELECT count(*) 
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mr.membro_id = mm.id
-                AND mr.modo_recepcao_id = ms.id
-                AND dt_recepcao BETWEEN '$dataInicial' AND '$dataFinal'
-                AND mr.igreja_id = $igrejaId
-                AND mm.sexo = 'F') sexo_feminino,
-                
-            (	SELECT count(*) 
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mr.membro_id = mm.id
-                AND dt_recepcao BETWEEN '$dataInicial' AND '$dataFinal'
-                AND mr.igreja_id = $igrejaId
-                AND mr.modo_recepcao_id = ms.id
-            ) total
-            
-         FROM membresia_situacoes ms
-        WHERE ms.tipo  = 'R'
-          AND deleted_at IS NULL";
-
-        return collect(DB::select($query));
+        return \App\Support\MovimentacoesMembros::porModalidade($igrejaId, 'R',
+            $params['data_inicial'] ?? Carbon::today()->startOfYear(), $params['data_final'] ?? Carbon::today(), $params['_catalogo_R'] ?? null);
     }
 
     private function handleEstatisticaExclusao($igrejaId, $params)
     {
-        $dataInicial = isset($params['data_inicial']) ? $params['data_inicial'] : '';
-        $dataFinal = isset($params['data_final']) ? $params['data_final'] : '';
-        $query = "SELECT 
-            ms.id AS situacao_id,
-            descricao,
-            
-            (	SELECT count(*) 
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mr.membro_id = mm.id
-                AND mr.modo_exclusao_id = ms.id
-                AND mr.dt_exclusao BETWEEN '$dataInicial' AND '$dataFinal'
-                AND mr.igreja_id = $igrejaId
-                AND mm.sexo = 'M'	) sexo_masculino,
-                
-            (	SELECT count(*) 
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mr.membro_id = mm.id
-                AND mr.modo_exclusao_id = ms.id
-                AND mr.dt_exclusao BETWEEN '$dataInicial' AND '$dataFinal'
-                AND mr.igreja_id = $igrejaId
-                AND mm.sexo = 'F') sexo_feminino,
-                
-            (	SELECT count(*) 
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mr.membro_id = mm.id
-                AND mr.dt_exclusao BETWEEN '$dataInicial' AND '$dataFinal'
-                AND mr.igreja_id = $igrejaId
-                AND mr.modo_exclusao_id = ms.id
-            ) total
-            
-         FROM membresia_situacoes ms
-        WHERE ms.tipo  = 'E'
-          AND deleted_at IS NULL";
-
-        return collect(DB::select($query));
+        return \App\Support\MovimentacoesMembros::porModalidade($igrejaId, 'E',
+            $params['data_inicial'] ?? Carbon::today()->startOfYear(), $params['data_final'] ?? Carbon::today(), $params['_catalogo_E'] ?? null);
     }
 
     private function handleTotalRolatual($igrejaId, $params)
     {
-        $dataInicial = isset($params['data_inicial']) ? $params['data_inicial'] : '';
-        $dataFinal = isset($params['data_final']) ? $params['data_final'] : '';
-        $query = "SELECT 
-            (	    
-                SELECT count(*)
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mm.id = mr.membro_id 
-                AND mr.dt_recepcao <= '$dataFinal'
-                AND (mr.dt_exclusao > '$dataFinal' OR mr.dt_exclusao IS NULL)
-                AND mr.igreja_id = $igrejaId
-                AND mm.sexo = 'M'  
-            ) sexo_masculino,  
-            (	
-                SELECT count(*)
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mm.id = mr.membro_id 
-                AND mr.dt_recepcao <= '$dataFinal'
-                AND (mr.dt_exclusao > '$dataFinal' OR mr.dt_exclusao IS NULL)
-                AND mr.igreja_id = $igrejaId
-                AND mm.sexo = 'F' 
-                
-
-
-            ) sexo_feminino,
-            (
-                SELECT count(*)
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mm.id = mr.membro_id 
-                AND mr.dt_recepcao <= '$dataFinal'
-                AND (mr.dt_exclusao > '$dataFinal' OR mr.dt_exclusao IS NULL)
-                AND mr.igreja_id = $igrejaId
-            ) total";
-
-        return DB::selectOne($query);
+        return \App\Support\MembrosNaData::porSexo(
+            \App\Support\MembrosNaData::comCadastro($params['data_final'] ?? Carbon::today())
+                ->where('mr.igreja_id', $igrejaId)
+        );
     }
 
-    private function handleTotalRolAnterior(object $rolAtual, Collection $membrosRecebidos, Collection $membrosExcluidos)
-    {
-        return (object) [
-            'sexo_masculino' => $rolAtual->sexo_masculino - $membrosRecebidos->sum('sexo_masculino') + $membrosExcluidos->sum('sexo_masculino'),
-            'sexo_feminino'  => $rolAtual->sexo_feminino  - $membrosRecebidos->sum('sexo_feminino')  + $membrosExcluidos->sum('sexo_feminino'),
-            'total'          => $rolAtual->total          - $membrosRecebidos->sum('total')          + $membrosExcluidos->sum('total'),
-        ];
-    }
 }

@@ -10,22 +10,9 @@ trait EstatisticaGeneroPorcentagemUtils
 {
     public static function fetch($distritoId, $regiaoId = null): Collection
     {
-        $query = DB::table('membresia_membros as mm')
-            ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                $join->on('mr.membro_id', '=', 'mm.id')
-                    ->whereNull('mr.dt_exclusao');
-            })
-            ->selectRaw('COALESCE(mm.sexo, "Não informado") as sexo, COUNT(mm.id) as total')
-            ->where('mm.status', 'A')
-            ->whereIn('mm.vinculo', ['M'])
+        $query = \App\Support\MembrosNaData::noEscopo($distritoId, $regiaoId)
+            ->selectRaw("CASE WHEN mm.sexo IN ('M', 'F') THEN mm.sexo ELSE 'Não informado' END as sexo, COUNT(*) as total")
             ->groupBy('sexo');
-
-        if ($distritoId !== "all") {
-            $query->where('mm.distrito_id', $distritoId);
-        } elseif ($regiaoId !== null) {
-            $query->where('mm.regiao_id', $regiaoId);
-        }
-
         $result = $query->get();
 
 

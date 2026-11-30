@@ -10,18 +10,20 @@ trait QuantidadeMembrosUtils
 {
 	public static function fetch($dataInicial, $dataFinal, $distritoId, $regiaoId = null): Collection
 	{
+		[$inicialSql, $inicialBindings] = \App\Support\MembrosNaData::condicao($dataInicial, true);
+		[$finalSql, $finalBindings] = \App\Support\MembrosNaData::condicao($dataFinal);
 		$results = DB::table('instituicoes_instituicoes as ii')
 			->select('ii.id', 'ii.nome', 'dist.nome as distrito')
 			->selectRaw("
 				COUNT(CASE
-					WHEN mr.dt_recepcao < '{$dataInicial}' AND (mr.dt_exclusao IS NULL OR mr.dt_exclusao >= '{$dataInicial}') THEN mr.id
+					WHEN {$inicialSql} THEN mr.id
 					ELSE NULL
 				END) AS total_ate_datainicial,
 				COUNT(CASE
-					WHEN mr.dt_recepcao <= '{$dataFinal}' AND (mr.dt_exclusao IS NULL OR mr.dt_exclusao > '{$dataFinal}') THEN mr.id
+					WHEN {$finalSql} THEN mr.id
 					ELSE NULL
 					END) AS total_ate_datafinal
-			")
+			", array_merge($inicialBindings, $finalBindings))
 			->leftJoin('membresia_rolpermanente as mr', function ($join) {
 				$join->on('mr.igreja_id', '=', 'ii.id');
 			})

@@ -71,24 +71,12 @@ class IgrejasPorPastoresService
                 'igreja.nome as igreja_nome',
                 'pp.nome as pastor_nome',
                 'pn.data_nomeacao as data_inicio_nomeacao',
-                'pn.data_termino as data_fim_nomeacao',
-                DB::raw("(
-                    SELECT COUNT(DISTINCT mr.membro_id)
-                    FROM membresia_rolpermanente mr
-                    WHERE mr.igreja_id = igreja.id
-                        AND mr.dt_recepcao <= pn.data_nomeacao
-                        AND (mr.dt_exclusao IS NULL OR mr.dt_exclusao > pn.data_nomeacao)
-                        AND mr.deleted_at IS NULL
-                ) as total_membros_inicio"),
-                DB::raw("(
-                    SELECT COUNT(DISTINCT mr.membro_id)
-                    FROM membresia_rolpermanente mr
-                    WHERE mr.igreja_id = igreja.id
-                        AND mr.dt_recepcao <= COALESCE(pn.data_termino, CURDATE())
-                        AND (mr.dt_exclusao IS NULL OR mr.dt_exclusao > COALESCE(pn.data_termino, CURDATE()))
-                        AND mr.deleted_at IS NULL
-                ) as total_membros_fim")
+                'pn.data_termino as data_fim_nomeacao'
             )
+            ->selectSub(\App\Support\MembrosNaData::ativos(DB::raw('pn.data_nomeacao'))
+                ->whereColumn('mr.igreja_id', 'igreja.id')->where('mr.regiao_id', $regiaoId)->selectRaw('COUNT(*)'), 'total_membros_inicio')
+            ->selectSub(\App\Support\MembrosNaData::ativos(DB::raw('COALESCE(pn.data_termino, CURDATE())'))
+                ->whereColumn('mr.igreja_id', 'igreja.id')->where('mr.regiao_id', $regiaoId)->selectRaw('COUNT(*)'), 'total_membros_fim')
             ->where('pp.categoria', 'pastor')
             ->where('pp.situacao_id', 1)
             ->where('igreja.regiao_id', $regiaoId)

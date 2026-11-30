@@ -80,87 +80,33 @@ class RegiaoEstatisticasController extends Controller
         // ===========================
         // 🔹 Criar colunas de contagem de membros por ano
         // ===========================
-        $colunasAnoPais = [];
-        $colunasAnoFilhos = [];
+        $instituicoes_pais = DB::table('instituicoes_instituicoes as inst')
+            ->select('inst.id', 'inst.nome as instituicao', 'inst.instituicao_pai_id')
+            ->where('inst.instituicao_pai_id', $regiao_id)->where('inst.tipo_instituicao_id', 2)
+            ->whereNull('inst.data_encerramento')->where('inst.ativo', 1)
+            ->when(is_numeric($distritoId) && (int) $distritoId > 0, fn ($q) => $q->where('inst.id', (int) $distritoId))
+            ->orderBy('inst.nome')->get()->all();
+        $instituicoes_filhos = DB::table('instituicoes_instituicoes as inst')
+            ->select('inst.id', 'inst.nome as instituicao', 'inst.instituicao_pai_id')
+            ->whereIn('inst.instituicao_pai_id', array_column($instituicoes_pais, 'id'))
+            ->where('inst.tipo_instituicao_id', 1)->whereNull('inst.data_encerramento')->where('inst.ativo', 1)
+            ->when(is_numeric($igrejaId) && (int) $igrejaId > 0, fn ($q) => $q->where('inst.id', (int) $igrejaId))
+            ->orderBy('inst.nome')->get()->all();
 
+        $datas = ['total_membros' => \Carbon\Carbon::today()->toDateString()];
         for ($ano = $anoinicio; $ano <= $anofinal; $ano++) {
-            // Para os PAIS (distrito_id)
-            $colunasAnoPais[] = "
-                (SELECT COUNT(*) FROM membresia_rolpermanente
-                 WHERE distrito_id = inst.id
-                 AND dt_exclusao is null
-                 AND YEAR(dt_recepcao) <= $ano
-                ) AS `$ano`
-            ";
-
-            // Para os FILHOS (igreja_id)
-            $colunasAnoFilhos[] = "
-                (SELECT COUNT(*) FROM membresia_rolpermanente
-                 WHERE igreja_id = inst.id
-                 AND dt_exclusao is null
-                 AND YEAR(dt_recepcao) <= $ano
-                ) AS `$ano`
-            ";
+            $datas[$ano] = \Carbon\Carbon::create($ano, 12, 31)->min(\Carbon\Carbon::today())->toDateString();
         }
-
-        $colunasAnoSQLPais = implode(", ", $colunasAnoPais);
-        $colunasAnoSQLFilhos = implode(", ", $colunasAnoFilhos);
-
-        // ===========================
-        // 🔹 Buscar os PAIS (instituições na região do usuário)
-        // ===========================
-        $sqlPais = "
-            SELECT
-                inst.id,
-                inst.nome AS instituicao,
-                inst.instituicao_pai_id,
-                $colunasAnoSQLPais,
-                (SELECT COUNT(*) FROM membresia_rolpermanente WHERE distrito_id = inst.id and dt_exclusao is null and lastrec = 1) AS total_membros
-            FROM instituicoes_instituicoes inst
-            WHERE inst.instituicao_pai_id = ?
-            AND inst.tipo_instituicao_id = 2
-            AND inst.data_encerramento IS NULL
-            AND inst.ativo = 1
-        ";
-        $bindingsPais = [$regiao_id];
-        if (is_numeric($distritoId) && (int) $distritoId > 0) {
-            $sqlPais .= " AND inst.id = ? ";
-            $bindingsPais[] = (int) $distritoId;
-        }
-        $sqlPais .= " ORDER BY inst.nome ";
-        $instituicoes_pais = DB::select($sqlPais, $bindingsPais);
-
-        // 🔹 PEGAR IDS DOS PAIS ENCONTRADOS PARA BUSCAR FILHOS
-        $ids_pais = array_column($instituicoes_pais, 'id');
-
-        // ===========================
-        // 🔹 Buscar os FILHOS (instituições que pertencem aos pais encontrados)
-        // ===========================
-        if (!empty($ids_pais)) {
-            $sqlFilhos = "
-                SELECT
-                    inst.id,
-                    inst.nome AS instituicao,
-                    inst.instituicao_pai_id,
-                    $colunasAnoSQLFilhos,
-                    (SELECT COUNT(*) FROM membresia_rolpermanente WHERE igreja_id = inst.id and dt_exclusao is null and lastrec = 1) AS total_membros
-                FROM instituicoes_instituicoes inst
-                WHERE inst.instituicao_pai_id IN (" . implode(',', $ids_pais) . ")
-                AND inst.tipo_instituicao_id = 1
-                AND inst.data_encerramento IS NULL
-                AND inst.ativo = 1
-            ";
-            $bindingsFilhos = [];
-            if (is_numeric($igrejaId) && (int) $igrejaId > 0) {
-                $sqlFilhos .= " AND inst.id = ? ";
-                $bindingsFilhos[] = (int) $igrejaId;
+        foreach ($datas as $campo => $data) {
+            foreach (['distrito_id' => $instituicoes_pais, 'igreja_id' => $instituicoes_filhos] as $coluna => $instituicoes) {
+                $contagens = \App\Support\MembrosNaData::ativos($data)->where('mr.regiao_id', $regiao_id)
+                    ->select('mr.'.$coluna)->selectRaw('COUNT(*) as total')->groupBy('mr.'.$coluna)
+                    ->pluck('total', $coluna);
+                foreach ($instituicoes as $instituicao) {
+                    $instituicao->{(string) $campo} = (int) ($contagens[$instituicao->id] ?? 0);
+                }
             }
-            $sqlFilhos .= " ORDER BY inst.nome ";
-            $instituicoes_filhos = DB::select($sqlFilhos, $bindingsFilhos);
-        } else {
-            $instituicoes_filhos = [];
         }
-
         return view('regiao.estatisticas.evolucao', compact(
             'instituicoes_pais',
             'instituicoes_filhos',

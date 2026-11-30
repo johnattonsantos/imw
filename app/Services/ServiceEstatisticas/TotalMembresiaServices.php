@@ -13,11 +13,8 @@ class TotalMembresiaServices
         if ($tipo == 'igreja') {
             // Consulta para igrejas agrupadas por distrito
             $resultado = DB::table('instituicoes_instituicoes as iilocal')
-                ->leftJoin('membresia_membros as mm', function ($join) use ($regiao_id) {
-                    $join->on('iilocal.id', '=', 'mm.igreja_id')
-                        ->where('mm.status', '=', 'A')
-                        ->where('mm.vinculo', '=', 'M')
-                        ->where('mm.regiao_id', '=', $regiao_id);
+                ->leftJoinSub(\App\Support\MembrosNaData::ativos()->where('mr.regiao_id', $regiao_id)->select('mr.*'), 'mm', function ($join) {
+                    $join->on('iilocal.id', '=', 'mm.igreja_id');
                 })
                 ->leftJoin('instituicoes_instituicoes as iipai', 'iipai.id', '=', 'iilocal.instituicao_pai_id')
                 ->whereIn('iilocal.instituicao_pai_id', function ($query) use ($regiao_id) {
@@ -29,6 +26,7 @@ class TotalMembresiaServices
                         ->whereNull('ii.data_encerramento');
                 })
                 ->whereNull('iipai.data_encerramento')
+                ->where('iilocal.tipo_instituicao_id', 1)
                 ->select(
                     'iipai.id as distrito_id',
                     'iipai.nome as distrito_nome',
@@ -43,11 +41,8 @@ class TotalMembresiaServices
         } else {
             // Consulta para distritos
             $resultado = DB::table('instituicoes_instituicoes as ii')
-                ->leftJoin('membresia_membros as mm', function ($join) use ($regiao_id) {
-                    $join->on('ii.id', '=', 'mm.distrito_id')
-                        ->where('mm.status', '=', 'A')
-                        ->where('mm.vinculo', '=', 'M')
-                        ->where('mm.regiao_id', '=', $regiao_id);
+                ->leftJoinSub(\App\Support\MembrosNaData::ativos()->where('mr.regiao_id', $regiao_id)->select('mr.*'), 'mm', function ($join) {
+                    $join->on('ii.id', '=', 'mm.distrito_id');
                 })
                 ->where('ii.regiao_id', $regiao_id)
                 ->where('ii.tipo_instituicao_id', 2)

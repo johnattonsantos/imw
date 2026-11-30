@@ -10,69 +10,13 @@ trait EstatisticaEscolaridadeUtils
 {
     public static function fetch($distritoId, $regiaoId = null): Collection
     {
-        $result = [];
-        if ($distritoId != "all") {
-            $result = DB::table('membresia_formacoes as mf')
-                ->leftJoin('membresia_membros as mm', function ($join) use ($distritoId) {
-                    $join->on('mm.escolaridade_id', '=', 'mf.id')
-                        ->where('mm.distrito_id', $distritoId)
-                        ->where('mm.status', 'A')
-                        ->whereIn('mm.vinculo', ['M']);
-                })
-                ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                    $join->on('mr.membro_id', '=', 'mm.id')
-                        ->whereNull('mr.dt_exclusao');
-                })
-                ->selectRaw('
-                    COALESCE(mf.descricao, "Não informado") as escolaridade,
-                    COALESCE(count(mm.id), 0) as total
-                ')
-                ->groupBy('mf.descricao')
-                ->union(
-                    DB::table('membresia_membros as mm')
-                        ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                            $join->on('mr.membro_id', '=', 'mm.id')
-                                ->whereNull('mr.dt_exclusao');
-                        })
-                        ->selectRaw('"Não informado" as escolaridade, count(mm.id) as total')
-                        ->whereNull('mm.escolaridade_id')
-                        ->where('mm.distrito_id', $distritoId)
-                        ->where('mm.status', 'A')
-                        ->whereIn('mm.vinculo', ['M'])
-                )
-                ->get();
-        } else {
-            $result = DB::table('membresia_formacoes as mf')
-            ->leftJoin('membresia_membros as mm', function ($join) use ($regiaoId) {
-                $join->on('mm.escolaridade_id', '=', 'mf.id')
-                    ->where('mm.regiao_id', $regiaoId)
-                    ->where('mm.status', 'A')
-                    ->whereIn('mm.vinculo', ['M']);
-            })
-            ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                $join->on('mr.membro_id', '=', 'mm.id')
-                    ->whereNull('mr.dt_exclusao');
-            })
-            ->selectRaw('
-                COALESCE(mf.descricao, "Não informado") as escolaridade,
-                COALESCE(count(mm.id), 0) as total
-            ')
-            ->groupBy('mf.descricao')
-            ->union(
-                DB::table('membresia_membros as mm')
-                    ->leftJoin('membresia_rolpermanente as mr', function ($join) {
-                        $join->on('mr.membro_id', '=', 'mm.id')
-                            ->whereNull('mr.dt_exclusao');
-                    })
-                    ->selectRaw('"Não informado" as escolaridade, count(mm.id) as total')
-                    ->whereNull('mm.escolaridade_id')
-                    ->where('mm.status', 'A')
-                    ->whereIn('mm.vinculo', ['M'])
-                    ->where('mm.regiao_id', $regiaoId)
-            )
-            ->get();
-        }
-
+        $base = \App\Support\MembrosNaData::noEscopo($distritoId, $regiaoId)
+            ->leftJoin('membresia_formacoes as mf', 'mf.id', '=', 'mm.escolaridade_id')
+            ->selectRaw('COALESCE(mf.descricao, "Não informado") as escolaridade, COUNT(*) as total')
+            ->groupBy('mf.descricao')->get()->keyBy('escolaridade');
+        $result = DB::table('membresia_formacoes')->orderBy('id')->pluck('descricao')
+            ->push('Não informado')->merge($base->keys())->unique()->values()
+            ->map(fn ($descricao) => (object) ['escolaridade' => $descricao, 'total' => (int) ($base[$descricao]->total ?? 0)]);
         $total = $result->sum('total');
 
         $escolaridadesComPercentual = $result->map(function ($escolaridade) use ($total) {
