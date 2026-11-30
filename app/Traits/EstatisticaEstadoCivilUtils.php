@@ -24,19 +24,8 @@ trait EstatisticaEstadoCivilUtils
                 ELSE 'N'
             END";
 
-        $baseQuery = DB::table('membresia_membros as mm')
-            ->selectRaw("mm.id as membro_id, {$estadoCivilNormalizadoSql} as estado_civil")
-            ->where('mm.status', MembresiaMembro::STATUS_ATIVO)
-            ->where('mm.vinculo', MembresiaMembro::VINCULO_MEMBRO)
-            ->whereNull('mm.deleted_at');
-
-        if ($regiaoId !== null) {
-            $baseQuery->where('mm.regiao_id', $regiaoId);
-        }
-
-        if ($distritoId !== "all" && !empty($distritoId)) {
-            $baseQuery->where('mm.distrito_id', $distritoId);
-        }
+        $baseQuery = \App\Support\MembrosNaData::noEscopo($distritoId, $regiaoId)
+            ->selectRaw("mr.membro_id, {$estadoCivilNormalizadoSql} as estado_civil");
 
         $result = DB::query()
             ->fromSub($baseQuery, 'base')

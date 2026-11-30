@@ -15,7 +15,9 @@ class GetEstatisticaAnoEclesiasticoService
         $membrosRecebidos = $this->handleEstatisticaRecepcao($igreja->id, $dataReferencia);
         $membrosExcluidos = $this->handleEstatisticaExclusao($igreja->id, $dataReferencia);
         $rolAtual         = $this->handleTotalRolAtual($igreja->id);
-        $rolAnterior      = $this->handleTotalRolAnterior($rolAtual, $membrosRecebidos, $membrosExcluidos);
+        $rolAnterior = \App\Support\MembrosNaData::porSexo(
+            \App\Support\MembrosNaData::comCadastro($dataReferencia, true)->where('mr.igreja_id', $igreja->id)
+        );
 
         return [
             'igreja'           => $igreja,
@@ -39,113 +41,19 @@ class GetEstatisticaAnoEclesiasticoService
 
     private function handleEstatisticaRecepcao($igrejaId, $dataReferencia)
     {
-        $query = "SELECT 
-            descricao,
-            
-            (	SELECT count(*) 
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mr.membro_id = mm.id
-                AND mr.modo_recepcao_id = ms.id
-                AND dt_recepcao >= '$dataReferencia'
-                AND mr.igreja_id = $igrejaId
-                AND mm.sexo = 'M'	) sexo_masculino,
-                
-            (	SELECT count(*) 
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mr.membro_id = mm.id
-                AND mr.modo_recepcao_id = ms.id
-                AND dt_recepcao >= '$dataReferencia'
-                AND mr.igreja_id = $igrejaId
-                AND mm.sexo = 'F') sexo_feminino,
-                
-            (	SELECT count(*) 
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mr.membro_id = mm.id
-                AND dt_recepcao >= '$dataReferencia'
-                AND mr.igreja_id = $igrejaId
-                AND mr.modo_recepcao_id = ms.id
-            ) total
-            
-         FROM membresia_situacoes ms
-        WHERE ms.tipo  = 'R'
-          AND deleted_at IS NULL";
-
-        return collect(DB::select($query));
+        return \App\Support\MovimentacoesMembros::porModalidade($igrejaId, 'R', $dataReferencia, Carbon::today()->toDateString());
     }
 
     private function handleEstatisticaExclusao($igrejaId, $dataReferencia)
     {
-        $query = "SELECT 
-            descricao,
-            
-            (	SELECT count(*) 
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mr.membro_id = mm.id
-                AND mr.modo_exclusao_id = ms.id
-                AND mr.dt_exclusao >= '$dataReferencia'
-                AND mr.igreja_id = $igrejaId
-                AND mm.sexo = 'M'	) sexo_masculino,
-                
-            (	SELECT count(*) 
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mr.membro_id = mm.id
-                AND mr.modo_exclusao_id = ms.id
-                AND mr.dt_exclusao >= '$dataReferencia'
-                AND mr.igreja_id = $igrejaId
-                AND mm.sexo = 'F') sexo_feminino,
-                
-            (	SELECT count(*) 
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mr.membro_id = mm.id
-                AND mr.dt_exclusao >= '$dataReferencia'
-                AND mr.igreja_id = $igrejaId
-                AND mr.modo_exclusao_id = ms.id
-            ) total
-            
-         FROM membresia_situacoes ms
-        WHERE ms.tipo  = 'E'
-          AND deleted_at IS NULL";
-
-        return collect(DB::select($query));
+        return \App\Support\MovimentacoesMembros::porModalidade($igrejaId, 'E', $dataReferencia, Carbon::today()->toDateString());
     }
 
     private function handleTotalRolatual($igrejaId)
     {
-        $query = "SELECT 
-            (	    
-                SELECT count(*)
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mm.id = mr.membro_id 
-                AND mr.status = 'A'
-                AND mr.igreja_id = $igrejaId
-                AND mm.sexo = 'M'  
-            ) sexo_masculino,  
-            (	
-                SELECT count(*)
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mm.id = mr.membro_id 
-                AND mr.status = 'A'
-                AND mr.igreja_id = $igrejaId
-                AND mm.sexo = 'F' 
-                
-            ) sexo_feminino,
-            (
-                SELECT count(*)
-                FROM membresia_rolpermanente mr, membresia_membros mm 
-                WHERE mm.id = mr.membro_id 
-                AND mr.status = 'A'
-                AND mr.igreja_id = $igrejaId
-            ) total";
-
-        return DB::selectOne($query);
+        return \App\Support\MembrosNaData::porSexo(
+            \App\Support\MembrosNaData::comCadastro()->where('mr.igreja_id', $igrejaId)
+        );
     }
 
-    private function handleTotalRolAnterior(object $rolAtual, Collection $membrosRecebidos, Collection $membrosExcluidos)
-    {
-        return (object) [
-            'sexo_masculino' => $rolAtual->sexo_masculino - $membrosRecebidos->sum('sexo_masculino') + $membrosExcluidos->sum('sexo_masculino'),
-            'sexo_feminino'  => $rolAtual->sexo_feminino  - $membrosRecebidos->sum('sexo_feminino')  + $membrosExcluidos->sum('sexo_feminino'),
-            'total'          => $rolAtual->total          - $membrosRecebidos->sum('total')          + $membrosExcluidos->sum('total'),
-        ];
-    }
 }

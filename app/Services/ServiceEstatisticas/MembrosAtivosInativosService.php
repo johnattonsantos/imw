@@ -77,28 +77,11 @@ class MembrosAtivosInativosService
 
     private function contagensNaData(int $regiaoId, string $coluna, string $fim): \Illuminate\Support\Collection
     {
-        // Reconstruct each snapshot from the last reception known at that date.
-        return DB::table('membresia_rolpermanente as rol')
-            ->where('rol.regiao_id', $regiaoId)->whereNull('rol.deleted_at')
-            ->where('rol.dt_recepcao', '<=', $fim)
-            ->whereNotExists(function ($query) use ($regiaoId, $coluna, $fim) {
-                $query->selectRaw('1')->from('membresia_rolpermanente as posterior')
-                    ->whereColumn('posterior.membro_id', 'rol.membro_id')
-                    ->whereColumn('posterior.'.$coluna, 'rol.'.$coluna)
-                    ->where('posterior.regiao_id', $regiaoId)->whereNull('posterior.deleted_at')
-                    ->where('posterior.dt_recepcao', '<=', $fim)
-                    ->where(function ($query) {
-                        $query->whereColumn('posterior.dt_recepcao', '>', 'rol.dt_recepcao')
-                            ->orWhere(function ($query) {
-                                $query->whereColumn('posterior.dt_recepcao', 'rol.dt_recepcao')
-                                    ->whereColumn('posterior.id', '>', 'rol.id');
-                            });
-                    });
-            })
-            ->select('rol.'.$coluna.' as instituicao_id')
-            ->selectRaw('SUM(CASE WHEN rol.dt_exclusao IS NULL OR rol.dt_exclusao > ? THEN 1 ELSE 0 END) as ativos', [$fim])
-            ->selectRaw('SUM(CASE WHEN rol.dt_exclusao <= ? THEN 1 ELSE 0 END) as inativos', [$fim])
-            ->groupBy('rol.'.$coluna)->get()->keyBy('instituicao_id');
-
+        return \App\Support\MembrosNaData::ultimos($fim)
+            ->where('mr.regiao_id', $regiaoId)
+            ->select('mr.'.$coluna.' as instituicao_id')
+            ->selectRaw('SUM(CASE WHEN mr.dt_exclusao IS NULL OR mr.dt_exclusao > ? THEN 1 ELSE 0 END) as ativos', [$fim])
+            ->selectRaw('SUM(CASE WHEN mr.dt_exclusao <= ? THEN 1 ELSE 0 END) as inativos', [$fim])
+            ->groupBy('mr.'.$coluna)->get()->keyBy('instituicao_id');
     }
 }

@@ -25,7 +25,7 @@ trait MembrosMinisterioUtils
         ];
 
         $results = DB::table('membresia_rolpermanente as mr')
-            ->join('membresia_membros as mm', 'mm.id', '=', 'mr.membro_id')
+            ->leftJoin('membresia_membros as mm', 'mm.id', '=', 'mr.membro_id')
             ->join('instituicoes_instituicoes as ii', function ($join) {
                 $join->on('ii.id', '=', 'mr.igreja_id')
                     ->where('ii.tipo_instituicao_id', 1);
@@ -33,15 +33,13 @@ trait MembrosMinisterioUtils
             ->select('ii.id as igreja_id', 'ii.nome', 'dist.id as distrito_id', 'dist.nome as distrito');
 
         foreach ($datas as $sufixo => $data) {
-            $operadorRecepcao = $sufixo === 'X' ? '<' : '<=';
-            $operadorExclusao = $sufixo === 'X' ? '>=' : '>';
+            [$ativoSql, $ativoBindings] = \App\Support\MembrosNaData::condicao($data, $sufixo === 'X');
+            $results->selectRaw('COUNT(CASE WHEN '.$ativoSql.' THEN mr.id END) AS `Total_'.$sufixo.'`', $ativoBindings);
 
             foreach ($faixasEtarias as $faixa => $condicao) {
                 $sql = 'COUNT(CASE WHEN TIMESTAMPDIFF(YEAR, mm.data_nascimento, ?) '
-                    .$condicao['operator'].' AND mr.dt_recepcao '.$operadorRecepcao.' ? '
-                    .'AND (mr.dt_exclusao IS NULL OR mr.dt_exclusao '.$operadorExclusao.' ?)';
-                $bindings = array_merge([$data], $condicao['bounds'], [$data, $data]);
-
+                    .$condicao['operator'].' AND '.$ativoSql;
+                $bindings = array_merge([$data], $condicao['bounds'], $ativoBindings);
                 if (isset($condicao['sexo'])) {
                     $sql .= ' AND mm.sexo = ?';
                     $bindings[] = $condicao['sexo'];
@@ -79,9 +77,10 @@ trait MembrosMinisterioUtils
 
         foreach ($results as $row) {
             foreach (['X', 'Y'] as $sufixo) {
-                $row->{'Total_'.$sufixo} = $row->{'Kids_'.$sufixo} + $row->{'Conexao_'.$sufixo}
+                $classificados = $row->{'Kids_'.$sufixo} + $row->{'Conexao_'.$sufixo}
                     + $row->{'Fire_'.$sufixo} + $row->{'Move_'.$sufixo} + $row->{'Homens_'.$sufixo}
                     + $row->{'Mulheres_'.$sufixo} + $row->{'Sessenta_'.$sufixo};
+                $row->{'NaoInformado_'.$sufixo} = $row->{'Total_'.$sufixo} - $classificados;
             }
         }
 
