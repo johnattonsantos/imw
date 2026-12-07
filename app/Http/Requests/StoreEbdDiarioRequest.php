@@ -28,4 +28,14 @@ class StoreEbdDiarioRequest extends FormRequest
             'presencas.*.justificativa' => ['nullable', 'string'],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'presencas.required' => 'Selecione uma turma com alunos ativos e aguarde o carregamento das presenças.',
+            'presencas.min' => 'A turma precisa ter pelo menos um aluno ativo para registrar o diário.',
+            'conteudo.required' => 'Informe o conteúdo da aula.',
+            'hora_fim.after' => 'A hora final deve ser posterior à hora inicial.',
+        ];
+    }
 }

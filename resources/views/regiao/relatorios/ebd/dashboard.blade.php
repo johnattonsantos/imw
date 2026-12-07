@@ -70,10 +70,11 @@
                             ['titulo' => 'Professores', 'total' => $totalProfessores, 'rota' => route('regiao.relatorio.ebd.professores')],
                             ['titulo' => 'Alunos', 'total' => $totalAlunos, 'rota' => route('regiao.relatorio.ebd.alunos')],
                             ['titulo' => 'Classes', 'total' => $totalClasses, 'rota' => route('regiao.relatorio.ebd.classes')],
-                            ['titulo' => 'EBDs', 'total' => $totalTurmas, 'rota' => route('regiao.relatorio.ebd.turmas')],
+                            ['titulo' => 'EBDs', 'total' => $totalEscolas, 'rota' => route('regiao.relatorio.ebd.escolas')],
+                            ['titulo' => 'Turmas', 'total' => $totalTurmas, 'rota' => route('regiao.relatorio.ebd.turmas')],
                             ['titulo' => 'Diários', 'total' => $totalDiarios, 'rota' => route('regiao.relatorio.ebd.diarios')],
                             ['titulo' => 'Agenda', 'total' => $totalAgendas, 'rota' => route('regiao.relatorio.ebd.agendas')],
-                            ['titulo' => 'Estatísticas EBD', 'total' => $totalTurmas, 'rota' => route('regiao.relatorio.ebd.estatisticas')],
+                            ['titulo' => 'Estatísticas EBD', 'total' => $totalEscolas, 'rota' => route('regiao.relatorio.ebd.estatisticas')],
                             ['titulo' => 'Relatório Geral', 'total' => $totalAlunos, 'rota' => route('regiao.relatorio.ebd.geral')],
                         ];
                     @endphp

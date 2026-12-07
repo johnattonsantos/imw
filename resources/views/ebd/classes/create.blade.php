@@ -7,6 +7,7 @@
             <div class="widget-content widget-content-area">
                 <form method="POST" action="{{ route('ebd.classes.store') }}">
                     @csrf
+                    @include('ebd.partials.escola-select')
                     <div class="form-group">
                         <label>Nome</label>
                         <input type="text" class="form-control" name="nome" required>

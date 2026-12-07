@@ -39,6 +39,8 @@ class DistritoEbdRelatorioController extends Controller
         $filters['distrito_id'] = $selectedDistritoId ?? '';
         $filters['igreja_id'] = $selectedIgrejaId ?? '';
 
+        if ($allowedIgrejasIds !== []) { app(\App\Services\EbdEscolasService::class)->sincronizar($allowedIgrejasIds); }
+
         return view('distrito.relatorios.ebd.dashboard', [
             'distritos' => $distritos,
             'igrejas' => $igrejas,
@@ -46,16 +48,29 @@ class DistritoEbdRelatorioController extends Controller
             'totalLiderancas' => EbdLideranca::whereHas('membro', $scopeMembro)->count(),
             'totalProfessores' => EbdProfessor::whereHas('membro', $scopeMembro)->count(),
             'totalAlunos' => EbdAluno::whereHas('membro', $scopeMembro)->count(),
+            'totalEscolas' => \App\Models\EbdEscola::whereIn('igreja_id', $allowedIgrejasIds)->ativas()->count(),
             'totalClasses' => EbdClasse::whereIn('igreja_id', $allowedIgrejasIds)->count(),
-            'totalTurmas' => EbdTurma::whereHas('professor.membro', $scopeMembro)->count(),
+            'totalTurmas' => EbdTurma::whereHas('classe', fn ($q) => $q->whereIn('igreja_id', $allowedIgrejasIds))->count(),
             'totalDiarios' => EbdDiario::whereHas('turma.professor.membro', $scopeMembro)->count(),
-            'totalAgendas' => EbdAgenda::where(function ($query) use ($scopeMembro) {
+            'totalAgendas' => EbdAgenda::where(function ($query) use ($scopeMembro, $allowedIgrejasIds) {
                 $query->whereNull('turma_id')
-                    ->orWhereHas('turma.professor.membro', $scopeMembro);
+                    ->orWhereHas('turma.classe', fn ($q) => $q->whereIn('igreja_id', $allowedIgrejasIds));
             })->count(),
         ]);
     }
 
+    public function escolas(Request $request)
+    {
+        $filters = $request->only(['distrito_id', 'igreja_id']);
+        $data = $this->resolveDistritoFilters($filters);
+        $ids = $data['allowedIgrejasIds'];
+        if ($ids !== []) { app(\App\Services\EbdEscolasService::class)->sincronizar($ids); }
+        $escolas = \App\Models\EbdEscola::with(['igreja', 'congregacao'])->whereIn('igreja_id', $ids)->ativas()
+            ->withCount(['classes as total_classes' => fn ($q) => $q->where('ativo', 1),
+                'turmas as total_turmas' => fn ($q) => $q->where('ebd_turmas.ativo', 1)->where('ebd_classes.ativo', 1)])
+            ->orderBy('igreja_id')->orderBy('id')->get();
+        return view('ebd.relatorios.escolas', array_merge($data, compact('escolas', 'filters')));
+    }
     public function estatisticas(Request $request)
     {
         $filters = [
@@ -71,13 +86,16 @@ class DistritoEbdRelatorioController extends Controller
             'allowedIgrejasIds' => $allowedIgrejasIds,
         ] = $this->resolveDistritoFilters($filters);
 
-        $subEbds = DB::table('ebd_turmas as t')
-            ->join('ebd_classes as cl', 'cl.id', '=', 't.classe_id')
-            ->select('cl.igreja_id', DB::raw('COUNT(DISTINCT t.id) as qtd_ebds'))
-            ->where('t.ativo', 1)
-            ->where('cl.ativo', 1)
-            ->groupBy('cl.igreja_id');
-
+        if ($allowedIgrejasIds !== []) {
+            app(\App\Services\EbdEscolasService::class)->sincronizar($allowedIgrejasIds);
+        }
+        $subEbds = \App\Models\EbdEscola::query()->ativas()->whereIn('igreja_id', $allowedIgrejasIds)
+            ->select('igreja_id')->selectRaw('COUNT(*) as qtd_ebds')->groupBy('igreja_id');
+        $subClasses = EbdClasse::whereIn('igreja_id', $allowedIgrejasIds)->where('ativo', true)->whereHas('escola', fn ($q) => $q->ativas())
+            ->select('igreja_id')->selectRaw('COUNT(*) as qtd_classes')->groupBy('igreja_id');
+        $subTurmas = EbdTurma::join('ebd_classes as cl', 'cl.id', '=', 'ebd_turmas.classe_id')
+            ->whereIn('cl.igreja_id', $allowedIgrejasIds)->where('ebd_turmas.ativo', 1)->where('cl.ativo', 1)->whereHas('classe.escola', fn ($q) => $q->ativas())
+            ->select('cl.igreja_id')->selectRaw('COUNT(*) as qtd_turmas')->groupBy('cl.igreja_id');
         $subAlunos = DB::table('ebd_turma_alunos as ta')
             ->join('ebd_turmas as t', 't.id', '=', 'ta.turma_id')
             ->join('ebd_classes as cl', 'cl.id', '=', 't.classe_id')
@@ -87,10 +105,13 @@ class DistritoEbdRelatorioController extends Controller
             ->where('t.ativo', 1)
             ->where('cl.ativo', 1)
             ->where('a.ativo', 1)
+            ->whereIn('cl.escola_id', \App\Models\EbdEscola::ativas()->select('id'))
             ->groupBy('cl.igreja_id');
 
         $dados = DB::table('instituicoes_instituicoes as igreja')
             ->leftJoinSub($subEbds, 'se', fn ($join) => $join->on('se.igreja_id', '=', 'igreja.id'))
+            ->leftJoinSub($subClasses, 'sc', fn ($join) => $join->on('sc.igreja_id', '=', 'igreja.id'))
+            ->leftJoinSub($subTurmas, 'st', fn ($join) => $join->on('st.igreja_id', '=', 'igreja.id'))
             ->leftJoinSub($subAlunos, 'sa', fn ($join) => $join->on('sa.igreja_id', '=', 'igreja.id'))
             ->where('igreja.instituicao_pai_id', $selectedDistritoId)
             ->where('igreja.tipo_instituicao_id', InstituicoesTipoInstituicao::IGREJA_LOCAL)
@@ -99,6 +120,8 @@ class DistritoEbdRelatorioController extends Controller
             ->select(
                 'igreja.nome as igreja',
                 DB::raw('COALESCE(se.qtd_ebds, 0) as qtd_ebds'),
+                DB::raw('COALESCE(sc.qtd_classes, 0) as qtd_classes'),
+                DB::raw('COALESCE(st.qtd_turmas, 0) as qtd_turmas'),
                 DB::raw('COALESCE(sa.qtd_alunos_ebd, 0) as qtd_alunos_ebd')
             )
             ->orderBy('igreja.nome')
@@ -114,6 +137,8 @@ class DistritoEbdRelatorioController extends Controller
             'filters' => $filters,
             'totais' => [
                 'qtd_ebds' => (int) $dados->sum('qtd_ebds'),
+                'qtd_classes' => (int) $dados->sum('qtd_classes'),
+                'qtd_turmas' => (int) $dados->sum('qtd_turmas'),
                 'qtd_alunos_ebd' => (int) $dados->sum('qtd_alunos_ebd'),
             ],
         ]);
@@ -201,7 +226,7 @@ class DistritoEbdRelatorioController extends Controller
         $scopeMembro = fn ($query) => $query->whereIn('igreja_id', $allowedIgrejasIds);
 
         $turmasFiltro = EbdTurma::with('classe')
-            ->whereHas('professor.membro', $scopeMembro)
+            ->whereHas('classe', fn ($q) => $q->whereIn('igreja_id', $allowedIgrejasIds))
             ->orderByDesc('ano')
             ->orderBy('nome')
             ->get(['id', 'nome', 'ano', 'classe_id']);
@@ -448,16 +473,16 @@ class DistritoEbdRelatorioController extends Controller
             ->orderByDesc('id')
             ->get();
         $anosFiltro = EbdTurma::query()
-            ->whereHas('professor.membro', $scopeMembro)
+            ->whereHas('classe', fn ($q) => $q->whereIn('igreja_id', $allowedIgrejasIds))
             ->select('ano')
             ->distinct()
             ->orderByDesc('ano')
             ->pluck('ano');
 
         $turmas = EbdTurma::query()
-            ->with(['classe', 'professor.membro.distrito', 'professor.membro.igreja'])
+            ->with(['classe.igreja.instituicaoPai', 'classe.escola.congregacao', 'professor.membro.distrito', 'professor.membro.igreja'])
             ->withCount(['alunosVinculos as total_alunos_ativos' => fn ($q) => $q->where('ativo', true)])
-            ->whereHas('professor.membro', $scopeMembro)
+            ->whereHas('classe', fn ($q) => $q->whereIn('igreja_id', $allowedIgrejasIds))
             ->when($filters['q'] !== '', function ($query) use ($filters) {
                 $query->where('nome', 'like', "%{$filters['q']}%");
             })
@@ -508,7 +533,7 @@ class DistritoEbdRelatorioController extends Controller
 
         $scopeMembro = fn ($query) => $query->whereIn('igreja_id', $allowedIgrejasIds);
 
-        $turmasFiltro = EbdTurma::whereHas('professor.membro', $scopeMembro)
+        $turmasFiltro = EbdTurma::whereHas('classe', fn ($q) => $q->whereIn('igreja_id', $allowedIgrejasIds))
             ->orderByDesc('ano')
             ->orderBy('nome')
             ->get(['id', 'nome', 'ano']);
@@ -517,7 +542,7 @@ class DistritoEbdRelatorioController extends Controller
             ->with(['turma.classe', 'turma.professor.membro.distrito', 'turma.professor.membro.igreja'])
             ->withCount('presencas')
             ->withCount(['presencas as total_presentes' => fn ($q) => $q->where('presente', true)])
-            ->whereHas('turma.professor.membro', $scopeMembro)
+            ->whereHas('turma.classe', fn ($q) => $q->whereIn('igreja_id', $allowedIgrejasIds))
             ->when($filters['q'] !== '', function ($query) use ($filters) {
                 $query->where(function ($inner) use ($filters) {
                     $inner->where('tema_aula', 'like', "%{$filters['q']}%")
@@ -569,16 +594,16 @@ class DistritoEbdRelatorioController extends Controller
 
         $scopeMembro = fn ($query) => $query->whereIn('igreja_id', $allowedIgrejasIds);
 
-        $turmasFiltro = EbdTurma::whereHas('professor.membro', $scopeMembro)
+        $turmasFiltro = EbdTurma::whereHas('classe', fn ($q) => $q->whereIn('igreja_id', $allowedIgrejasIds))
             ->orderByDesc('ano')
             ->orderBy('nome')
             ->get(['id', 'nome', 'ano']);
 
         $agendas = EbdAgenda::query()
             ->with(['turma.classe', 'turma.professor.membro.distrito', 'turma.professor.membro.igreja'])
-            ->where(function ($query) use ($scopeMembro) {
+            ->where(function ($query) use ($scopeMembro, $allowedIgrejasIds) {
                 $query->whereNull('turma_id')
-                    ->orWhereHas('turma.professor.membro', $scopeMembro);
+                    ->orWhereHas('turma.classe', fn ($q) => $q->whereIn('igreja_id', $allowedIgrejasIds));
             })
             ->when($filters['q'] !== '', function ($query) use ($filters) {
                 $query->where(function ($inner) use ($filters) {

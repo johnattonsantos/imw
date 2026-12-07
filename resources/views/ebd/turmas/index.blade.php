@@ -4,7 +4,7 @@
     @include('extras.alerts')
     <div class="container-fluid d-flex justify-content-between">
         <div>
-            <a href="{{ route('ebd.turmas.create') }}" class="btn btn-primary position-relative mt-3 mb-3 ml-2">
+            <a href="{{ route('ebd.turmas.create', ['escola_id' => request('escola_id')]) }}" class="btn btn-primary position-relative mt-3 mb-3 ml-2">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                     class="feather feather-plus-circle">
@@ -12,7 +12,7 @@
                     <line x1="12" y1="8" x2="12" y2="16"></line>
                     <line x1="8" y1="12" x2="16" y2="12"></line>
                 </svg>
-                <span class="ml-2">NOVA EBD</span>
+                <span class="ml-2">NOVA TURMA</span>
             </a>
         </div>
     </div>
@@ -22,7 +22,7 @@
             <div class="widget-header">
                 <div class="row">
                     <div class="col-xl-12 col-md-12 col-sm-12 col-12">
-                        <h4>Lista de EBDs</h4>
+                        <h4>Lista de Turmas</h4>
                     </div>
                 </div>
             </div>
@@ -32,7 +32,7 @@
                         <thead>
                             <tr>
                                 <th>Nome</th>
-                                <th>Classe</th>
+                                <th>EBD</th><th>Classe</th>
                                 <th>Professor</th>
                                 <th>Ano/Sem</th>
                                 <th>Alunos ativos</th>
@@ -44,7 +44,7 @@
                             @forelse ($turmas as $item)
                                 <tr>
                                     <td>{{ $item->nome }}</td>
-                                    <td>{{ $item->classe->nome ?? '-' }}</td>
+                                    <td>{{ $item->classe->escola->nome ?? '-' }}</td><td>{{ $item->classe->nome ?? '-' }}</td>
                                     <td>{{ $item->professor->membro->nome ?? '-' }}</td>
                                     <td>{{ $item->ano }}{{ $item->semestre ? '/'.$item->semestre : '' }}</td>
                                     <td>{{ $item->total_alunos_ativos }}</td>
@@ -63,7 +63,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" class="text-center">Nenhum registro.</td></tr>
+                                <tr><td colspan="8" class="text-center">Nenhum registro.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

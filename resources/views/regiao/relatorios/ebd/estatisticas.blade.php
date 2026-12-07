@@ -64,7 +64,7 @@
                         <tr>
                             <th>Distrito</th>
                             <th>Igreja</th>
-                            <th>Quant. EBDs</th>
+                            <th>Quant. EBDs</th><th>Classes ativas</th><th>Turmas ativas</th>
                             <th>% EBDs</th>
                             <th>Quant. Alunos EBD</th>
                             <th>% Alunos EBD</th>
@@ -79,7 +79,7 @@
                             <tr>
                                 <td>{{ $item->distrito }}</td>
                                 <td>{{ $item->igreja }}</td>
-                                <td>{{ (int) $item->qtd_ebds }}</td>
+                                <td>{{ (int) $item->qtd_ebds }}</td><td>{{ (int) $item->qtd_classes }}</td><td>{{ (int) $item->qtd_turmas }}</td>
                                 <td>
                                     {{ $totalEbds > 0 ? number_format((((int) $item->qtd_ebds) / $totalEbds) * 100, 2, ',', '.') : '0,00' }}%
                                 </td>
@@ -93,7 +93,7 @@
                     <tfoot>
                         <tr>
                             <th colspan="2" style="text-align: right;">TOTAL GERAL:</th>
-                            <th>{{ $totais['qtd_ebds'] ?? 0 }}</th>
+                            <th>{{ $totais['qtd_ebds'] ?? 0 }}</th><th>{{ $totais['qtd_classes'] ?? 0 }}</th><th>{{ $totais['qtd_turmas'] ?? 0 }}</th>
                             <th>100,00%</th>
                             <th>{{ $totais['qtd_alunos_ebd'] ?? 0 }}</th>
                             <th>100,00%</th>

@@ -21,7 +21,7 @@ class EbdDiarioController extends Controller
         $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
 
         $diarios = EbdDiario::with(['turma.professor.membro'])
-            ->whereHas('turma.professor.membro', fn ($q) => $q->where('igreja_id', $igrejaId))
+            ->whereHas('turma.classe', fn ($q) => $q->where('igreja_id', $igrejaId))
             ->orderByDesc('data_aula')
             ->paginate(20);
 
@@ -165,9 +165,9 @@ class EbdDiarioController extends Controller
     {
         $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
 
-        return EbdTurma::with(['classe', 'professor.membro'])
+        return EbdTurma::with(['classe.escola.igreja', 'classe.escola.congregacao', 'professor.membro'])
             ->where('ativo', true)
-            ->whereHas('professor.membro', fn ($q) => $q->where('igreja_id', $igrejaId))
+            ->whereHas('classe', fn ($q) => $q->where('igreja_id', $igrejaId))
             ->orderByDesc('ano')
             ->orderBy('nome')
             ->get();
@@ -223,7 +223,7 @@ class EbdDiarioController extends Controller
     private function authorizeTurmaByIgreja(EbdTurma $turma): void
     {
         $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
-        if ((int) $turma->professor?->membro?->igreja_id !== (int) $igrejaId) {
+        if ((int) $turma->classe?->igreja_id !== (int) $igrejaId) {
             abort(403);
         }
     }

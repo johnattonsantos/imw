@@ -886,9 +886,12 @@
                         </li>
                         @endif
                         @if (auth()->check() && auth()->user()->hasPerfilRegra('regiao-ebd-turmas'))
-                        <li {!! Request::is('regiao/relatorio/ebd/turmas') ? 'class="active"' : '' !!}>
+                        <li {!! Request::is('regiao/relatorio/ebd/escolas') ? 'class="active"' : '' !!}>
 
-                                <a href="{{ route('regiao.relatorio.ebd.turmas') }}">EBDs</a>
+                                <a href="{{ route('regiao.relatorio.ebd.escolas') }}">Escolas (EBDs)</a>
+                         </li>
+                         <li {!! Request::is('regiao/relatorio/ebd/turmas') ? 'class="active"' : '' !!}>
+                                 <a href="{{ route('regiao.relatorio.ebd.turmas') }}">Turmas</a>
 
                         </li>
                         @endif
@@ -1716,9 +1719,23 @@
                  </li>
              @endif
 
-             @if (auth()->check()  && auth()->user()->hasPerfilRegra('ebd-dashboard') )
+             @php
+                 $itensMenuEbd = collect([
+                     ['regra' => 'ebd-dashboard', 'rota' => 'ebd.escolas.index', 'texto' => 'Escolas (EBDs)', 'caminho' => 'ebd/escolas'],
+                     ['regra' => 'ebd-dashboard', 'rota' => 'ebd.dashboard', 'texto' => 'Dashboard', 'caminho' => 'ebd'],
+                     ['regra' => 'ebd-liderancas', 'rota' => 'ebd.liderancas.index', 'texto' => 'Lideranças', 'caminho' => 'ebd/liderancas*'],
+                     ['regra' => 'ebd-professores', 'rota' => 'ebd.professores.index', 'texto' => 'Professores', 'caminho' => 'ebd/professores*'],
+                     ['regra' => 'ebd-alunos', 'rota' => 'ebd.alunos.index', 'texto' => 'Alunos', 'caminho' => 'ebd/alunos*'],
+                     ['regra' => 'ebd-classes', 'rota' => 'ebd.classes.index', 'texto' => 'Classes', 'caminho' => 'ebd/classes*'],
+                     ['regra' => 'ebd-turmas', 'rota' => 'ebd.turmas.index', 'texto' => 'Turmas', 'caminho' => 'ebd/turmas*'],
+                     ['regra' => 'ebd-diarios', 'rota' => 'ebd.diarios.index', 'texto' => 'Diários', 'caminho' => 'ebd/diarios*'],
+                     ['regra' => 'ebd-agendas', 'rota' => 'ebd.agendas.index', 'texto' => 'Agenda', 'caminho' => 'ebd/agendas*'],
+                 ])->filter(fn ($item) => auth()->check() && auth()->user()->hasPerfilRegra($item['regra']));
+                 $exibirRelatoriosEbd = $itensMenuEbd->contains('regra', 'ebd-dashboard');
+             @endphp
+             @if ($itensMenuEbd->isNotEmpty())
                  <li class="menu">
-                     <a href="#ebd" data-toggle="collapse" aria-expanded="{{ Request::is('ebd*') ? 'true' : 'false' }}" class="dropdown-toggle">
+                     <a href="#ebd" data-toggle="collapse" aria-controls="ebd" aria-expanded="{{ Request::is('ebd', 'ebd/*') ? 'true' : 'false' }}" class="dropdown-toggle">
                          <div class="">
                              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -1736,7 +1753,21 @@
                              </svg>
                          </div>
                      </a>
-
+                     <ul class="collapse submenu list-unstyled {{ Request::is('ebd', 'ebd/*') ? 'show' : '' }}" id="ebd" data-parent="#accordionExample">
+                         @foreach ($itensMenuEbd as $item)
+                             <li {!! Request::is($item['caminho']) ? 'class="active"' : '' !!}>
+                                 <a href="{{ route($item['rota']) }}">{{ __($item['texto']) }}</a>
+                             </li>
+                         @endforeach
+                         @if ($exibirRelatoriosEbd)
+                             <li class="submenu-fixo mt-3 mb-3"><span>{{ __('Relatórios') }}</span></li>
+                             @foreach (['geral' => 'Relatório Geral', 'liderancas' => 'Lideranças', 'professores' => 'Professores', 'alunos' => 'Alunos', 'classes' => 'Classes', 'turmas' => 'Turmas', 'diarios' => 'Diários', 'agendas' => 'Agenda'] as $relatorio => $texto)
+                                 <li {!! Request::is('ebd/relatorios/'.$relatorio) ? 'class="active"' : '' !!}>
+                                     <a href="{{ route('ebd.relatorios.'.$relatorio) }}">{{ __($texto) }}</a>
+                                 </li>
+                             @endforeach
+                         @endif
+                     </ul>
                  </li>
              @endif
 

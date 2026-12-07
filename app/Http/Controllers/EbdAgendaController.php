@@ -21,7 +21,7 @@ class EbdAgendaController extends Controller
         $agendas = EbdAgenda::with('turma.professor.membro')
             ->where(function ($query) use ($igrejaId) {
                 $query->whereNull('turma_id')
-                    ->orWhereHas('turma.professor.membro', fn ($q) => $q->where('igreja_id', $igrejaId));
+                    ->orWhereHas('turma.classe', fn ($q) => $q->where('igreja_id', $igrejaId));
             })
             ->orderByDesc('data_inicio')
             ->paginate(20);
@@ -92,8 +92,8 @@ class EbdAgendaController extends Controller
     {
         $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
 
-        return EbdTurma::with(['classe', 'professor.membro'])
-            ->whereHas('professor.membro', fn ($q) => $q->where('igreja_id', $igrejaId))
+        return EbdTurma::with(['classe.escola.igreja', 'classe.escola.congregacao', 'professor.membro'])
+            ->whereHas('classe', fn ($q) => $q->where('igreja_id', $igrejaId))
             ->orderByDesc('ano')
             ->orderBy('nome')
             ->get();
@@ -108,7 +108,7 @@ class EbdAgendaController extends Controller
         $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
 
         $exists = EbdTurma::where('id', $turmaId)
-            ->whereHas('professor.membro', fn ($q) => $q->where('igreja_id', $igrejaId))
+            ->whereHas('classe', fn ($q) => $q->where('igreja_id', $igrejaId))
             ->exists();
 
         if (! $exists) {
@@ -125,7 +125,7 @@ class EbdAgendaController extends Controller
         }
 
         $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
-        if ((int) $agenda->turma?->professor?->membro?->igreja_id !== (int) $igrejaId) {
+        if ((int) $agenda->turma?->classe?->igreja_id !== (int) $igrejaId) {
             abort(403);
         }
     }

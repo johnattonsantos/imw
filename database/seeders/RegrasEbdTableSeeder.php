@@ -7,21 +7,22 @@ use Illuminate\Support\Facades\DB;
 
 class RegrasEbdTableSeeder extends Seeder
 {
+    public const REGRAS = [
+        'ebd-dashboard',
+        'ebd-liderancas',
+        'ebd-professores',
+        'ebd-alunos',
+        'ebd-classes',
+        'ebd-turmas',
+        'ebd-diarios',
+        'ebd-agendas',
+        'ebd-buscar-membro',
+        'ebd-cadastrar-visitante',
+    ];
+
     public function run(): void
     {
-        $regras = [
-            'ebd-dashboard',
-            'ebd-liderancas',
-            'ebd-professores',
-            'ebd-alunos',
-            'ebd-classes',
-            'ebd-turmas',
-            'ebd-diarios',
-            'ebd-agendas',
-            'ebd-buscar-membro',
-            'ebd-cadastrar-visitante',
-        ];
-
+        $regras = self::REGRAS;
         $perfilIdsPadrao = [1, 4, 7];
 
         foreach ($regras as $nomeRegra) {

@@ -30,7 +30,7 @@ class EbdRelatorioController extends Controller
             'vinculo' => (string) $request->query('vinculo', ''),
         ];
 
-        $turmasFiltro = EbdTurma::whereHas('professor.membro', $scopeMembro)
+        $turmasFiltro = EbdTurma::whereHas('classe', fn ($q) => $q->where('igreja_id', $igrejaId))
             ->orderByDesc('ano')
             ->orderBy('nome')
             ->get(['id', 'nome', 'ano']);
@@ -197,7 +197,7 @@ class EbdRelatorioController extends Controller
             ->orderByDesc('id')
             ->get();
         $anosFiltro = EbdTurma::query()
-            ->whereHas('professor.membro', $scopeMembro)
+            ->whereHas('classe', fn ($q) => $q->where('igreja_id', $igrejaId))
             ->select('ano')
             ->distinct()
             ->orderByDesc('ano')
@@ -206,7 +206,7 @@ class EbdRelatorioController extends Controller
         $turmas = EbdTurma::query()
             ->with(['classe', 'professor.membro'])
             ->withCount(['alunosVinculos as total_alunos_ativos' => fn ($q) => $q->where('ativo', true)])
-            ->whereHas('professor.membro', $scopeMembro)
+            ->whereHas('classe', fn ($q) => $q->where('igreja_id', $igrejaId))
             ->when($filters['q'] !== '', function ($query) use ($filters) {
                 $query->where('nome', 'like', "%{$filters['q']}%");
             })
@@ -237,7 +237,7 @@ class EbdRelatorioController extends Controller
             'data_fim' => trim((string) $request->query('data_fim', '')),
         ];
 
-        $turmasFiltro = EbdTurma::whereHas('professor.membro', $scopeMembro)
+        $turmasFiltro = EbdTurma::whereHas('classe', fn ($q) => $q->where('igreja_id', $igrejaId))
             ->orderByDesc('ano')
             ->orderBy('nome')
             ->get(['id', 'nome', 'ano']);
@@ -280,7 +280,7 @@ class EbdRelatorioController extends Controller
             'data_fim' => trim((string) $request->query('data_fim', '')),
         ];
 
-        $turmasFiltro = EbdTurma::whereHas('professor.membro', $scopeMembro)
+        $turmasFiltro = EbdTurma::whereHas('classe', fn ($q) => $q->where('igreja_id', $igrejaId))
             ->orderByDesc('ano')
             ->orderBy('nome')
             ->get(['id', 'nome', 'ano']);
