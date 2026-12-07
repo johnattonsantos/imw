@@ -11,21 +11,23 @@ class EbdClasseController extends Controller
 {
     use Identifiable;
 
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
         $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
 
-        $classes = EbdClasse::where('igreja_id', $igrejaId)
+        $classes = EbdClasse::with('escola.igreja', 'escola.congregacao')->where('igreja_id', $igrejaId)
+            ->when($request->filled('escola_id'), fn ($q) => $q->where('escola_id', $request->integer('escola_id')))
             ->orderByDesc('ativo')
             ->orderBy('nome')
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
 
         return view('ebd.classes.index', compact('classes'));
     }
 
     public function create()
     {
-        return view('ebd.classes.create');
+        $escolas = app(\App\Services\EbdEscolasService::class)->daIgreja(Identifiable::fetchSessionIgrejaLocal()->id);
+        return view('ebd.classes.create', compact('escolas'));
     }
 
     public function store(StoreEbdClasseRequest $request)
@@ -44,13 +46,17 @@ class EbdClasseController extends Controller
     {
         $this->authorizeByIgreja($class);
 
-        return view('ebd.classes.edit', ['classe' => $class]);
+        $escolas = app(\App\Services\EbdEscolasService::class)->daIgreja(Identifiable::fetchSessionIgrejaLocal()->id);
+        return view('ebd.classes.edit', ['classe' => $class, 'escolas' => $escolas]);
     }
 
     public function update(UpdateEbdClasseRequest $request, EbdClasse $class)
     {
         $this->authorizeByIgreja($class);
 
+        if ((int) $class->escola_id !== (int) $request->validated('escola_id') && $class->turmas()->exists()) {
+            return back()->withErrors(['escola_id' => 'A classe possui turmas. Crie outra classe na EBD de destino para preservar o historico.'])->withInput();
+        }
         $class->update($request->validated());
 
         return redirect()->route('ebd.classes.index')->with('success', 'Classe atualizada com sucesso.');

@@ -126,7 +126,7 @@
                                 <th>Vínculo</th>
                                 <th>Status membro</th>
                                 <th>Ativo EBD</th>
-                                <th>EBDs ativas</th>
+                                <th>Turmas ativas</th>
                             </tr>
                         </thead>
                         <tbody>

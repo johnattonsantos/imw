@@ -384,6 +384,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/relatorio/estatisticas-gceu', [DistritoRelatorioController::class, 'estatisticasGceu'])->name('relatorio.estatisticas.gceu')->middleware(['seguranca:distrito-estatistica-gceu']);
 
             Route::get('/relatorio/ebd/dashboard', [DistritoEbdRelatorioController::class, 'dashboard'])->name('relatorio.ebd.dashboard')->middleware(['seguranca:distrito-ebd-dashboard']);
+            Route::get('/relatorio/ebd/escolas', [DistritoEbdRelatorioController::class, 'escolas'])->name('relatorio.ebd.escolas')->middleware(['seguranca:distrito-ebd-turmas']);
             Route::get('/relatorio/ebd/estatisticas', [DistritoEbdRelatorioController::class, 'estatisticas'])->name('relatorio.ebd.estatisticas')->middleware(['seguranca:distrito-ebd-estatisticas']);
             Route::get('/relatorio/ebd/alunos', [DistritoEbdRelatorioController::class, 'alunos'])->name('relatorio.ebd.alunos')->middleware(['seguranca:distrito-ebd-alunos']);
             Route::get('/relatorio/ebd/professores', [DistritoEbdRelatorioController::class, 'professores'])->name('relatorio.ebd.professores')->middleware(['seguranca:distrito-ebd-professores']);
@@ -429,6 +430,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/ebd/liderancas', [RegiaoEbdRelatorioController::class, 'liderancas'])->name('relatorio.ebd.liderancas')->middleware(['seguranca:regiao-ebd-liderancas']);
             Route::get('/ebd/classes', [RegiaoEbdRelatorioController::class, 'classes'])->name('relatorio.ebd.classes')->middleware(['seguranca:regiao-ebd-classes']);
             Route::get('/ebd/turmas', [RegiaoEbdRelatorioController::class, 'turmas'])->name('relatorio.ebd.turmas')->middleware(['seguranca:regiao-ebd-turmas']);
+            Route::get('/ebd/escolas', [RegiaoEbdRelatorioController::class, 'escolas'])->name('relatorio.ebd.escolas')->middleware(['seguranca:regiao-ebd-turmas']);
             Route::get('/ebd/diarios', [RegiaoEbdRelatorioController::class, 'diarios'])->name('relatorio.ebd.diarios')->middleware(['seguranca:regiao-ebd-diarios']);
             Route::get('/ebd/agendas', [RegiaoEbdRelatorioController::class, 'agendas'])->name('relatorio.ebd.agendas')->middleware(['seguranca:regiao-ebd-agendas']);
             Route::get('/ebd/geral', [RegiaoEbdRelatorioController::class, 'geral'])->name('relatorio.ebd.geral')->middleware(['seguranca:regiao-ebd-geral']);
@@ -681,6 +683,7 @@ Route::middleware(['auth'])->group(function () {
 
         // Módulo EBD
         Route::prefix('ebd')->name('ebd.')->group(function () {
+            Route::get('escolas', [\App\Http\Controllers\EbdEscolaController::class, 'index'])->name('escolas.index')->middleware(['seguranca:ebd-dashboard']);
             Route::get('/', [EbdDashboardController::class, 'index'])->name('dashboard')->middleware(['seguranca:ebd-dashboard']);
 
             Route::resource('liderancas', EbdLiderancaController::class)->except(['show'])->middleware(['seguranca:ebd-liderancas']);

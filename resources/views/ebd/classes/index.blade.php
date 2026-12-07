@@ -4,7 +4,7 @@
     @include('extras.alerts')
     <div class="container-fluid d-flex justify-content-between">
         <div>
-            <a href="{{ route('ebd.classes.create') }}" class="btn btn-primary position-relative mt-3 mb-3 ml-2">
+            <a href="{{ route('ebd.classes.create', ['escola_id' => request('escola_id')]) }}" class="btn btn-primary position-relative mt-3 mb-3 ml-2">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                     class="feather feather-plus-circle">
@@ -31,7 +31,7 @@
                     <table class="table table-bordered table-striped table-hover mb-4">
                         <thead>
                             <tr>
-                                <th>Nome</th>
+                                <th>EBD</th><th>Nome</th>
                                 <th>Faixa etária</th>
                                 <th>Ativo</th>
                                 <th>Ações</th>
@@ -40,7 +40,7 @@
                         <tbody>
                             @forelse ($classes as $item)
                                 <tr>
-                                    <td>{{ $item->nome }}</td>
+                                    <td>{{ $item->escola->nome ?? '-' }}</td><td>{{ $item->nome }}</td>
                                     <td>{{ $item->faixa_etaria ?? '-' }}</td>
                                     <td>{{ $item->ativo ? 'Sim' : 'Não' }}</td>
                                     <td class="d-flex" style="gap: .5rem;">
@@ -57,7 +57,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="4" class="text-center">Nenhum registro.</td></tr>
+                                <tr><td colspan="5" class="text-center">Nenhum registro.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

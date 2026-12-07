@@ -26,21 +26,21 @@
                     @csrf
                     <div class="form-group row mb-4">
                         <div class="col-lg-2 text-right">
-                            <label class="control-label">EBD:</label>
+                            <label class="control-label">Turma:</label>
                         </div>
                         <div class="col-lg-6">
                             <select id="turma_id" name="turma_id" class="form-control" required>
                                 <option value="">Selecione</option>
                                 @foreach ($turmas as $turma)
                                     <option value="{{ $turma->id }}">
-                                        {{ $turma->nome }} - {{ $turma->classe->nome ?? '-' }} ({{ $turma->ano }}{{ $turma->semestre ? '/'.$turma->semestre : '' }})
+                                        {{ $turma->classe->escola->nome ?? 'EBD' }} / {{ $turma->nome }} - {{ $turma->classe->nome ?? '-' }} ({{ $turma->ano }}{{ $turma->semestre ? '/'.$turma->semestre : '' }})
                                     </option>
                                 @endforeach
                             </select>
                         </div>
                         <div class="col-lg-4">
                             <button class="btn btn-primary" type="submit">
-                                <x-bx-plus /> Adicionar Professor na EBD
+                                <x-bx-plus /> Adicionar Professor na turma
                             </button>
                             <a href="{{ route('ebd.professores.index') }}" class="btn btn-secondary">Voltar</a>
                         </div>
@@ -48,12 +48,12 @@
                 </form>
 
                 <blockquote class="blockquote">
-                    <h5>EBDs em que o professor está vinculado</h5>
+                    <h5>Turmas em que o professor está vinculado</h5>
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped table-hover mb-0">
                             <thead>
                                 <tr>
-                                    <th>EBD</th>
+                                    <th>Turma</th>
                                     <th>Classe</th>
                                     <th>Ano/Sem</th>
                                 </tr>
@@ -67,7 +67,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="3" class="text-center">Professor ainda não está vinculado em nenhuma EBD.</td>
+                                        <td colspan="3" class="text-center">Professor ainda não está vinculado em nenhuma turma.</td>
                                     </tr>
                                 @endforelse
                             </tbody>

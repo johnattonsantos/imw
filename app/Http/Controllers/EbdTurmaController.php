@@ -6,7 +6,6 @@ use App\Http\Requests\StoreEbdTurmaRequest;
 use App\Http\Requests\UpdateEbdTurmaRequest;
 use App\Models\EbdAluno;
 use App\Models\EbdClasse;
-use App\Models\CongregacoesCongregacao;
 use App\Models\EbdProfessor;
 use App\Models\EbdTurma;
 use App\Models\EbdTurmaAluno;
@@ -19,16 +18,16 @@ class EbdTurmaController extends Controller
 {
     use Identifiable;
 
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
         $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
 
-        $turmas = EbdTurma::with(['classe', 'professor.membro'])
+        $turmas = EbdTurma::with(['classe.escola.igreja', 'classe.escola.congregacao', 'professor.membro'])
             ->withCount(['alunosVinculos as total_alunos_ativos' => fn ($q) => $q->where('ativo', true)])
-            ->whereHas('classe', fn ($q) => $q->where('igreja_id', $igrejaId))
+            ->whereHas('classe', fn ($q) => $q->where('igreja_id', $igrejaId)->when($request->filled('escola_id'), fn ($c) => $c->where('escola_id', $request->integer('escola_id'))))
             ->orderByDesc('ano')
             ->orderBy('nome')
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
 
         return view('ebd.turmas.index', compact('turmas'));
     }
@@ -43,12 +42,12 @@ class EbdTurmaController extends Controller
     public function store(StoreEbdTurmaRequest $request)
     {
         $data = $request->validated();
-        $congregacaoId = $this->resolveCongregacaoId($data['congregacao_id'] ?? null);
         $professorId = isset($data['professor_id']) && $data['professor_id'] !== ''
             ? (int) $data['professor_id']
             : null;
 
-        $this->validateClasseByIgreja($data['classe_id']);
+        $classe = $this->validateClasseByIgreja($data['classe_id'], (int) $data['escola_id']);
+        $congregacaoId = $classe->escola->congregacao_id;
         $this->validateProfessorAndAlunos($professorId, $data['alunos'] ?? []);
 
         DB::beginTransaction();
@@ -92,11 +91,11 @@ class EbdTurmaController extends Controller
         $this->authorizeByIgreja($turma);
 
         $data = $request->validated();
-        $congregacaoId = $this->resolveCongregacaoId($data['congregacao_id'] ?? null);
         $professorId = isset($data['professor_id']) && $data['professor_id'] !== ''
             ? (int) $data['professor_id']
             : null;
-        $this->validateClasseByIgreja($data['classe_id']);
+        $classe = $this->validateClasseByIgreja($data['classe_id'], (int) $data['escola_id']);
+        $congregacaoId = $classe->escola->congregacao_id;
         $this->validateProfessorAndAlunos($professorId, $data['alunos'] ?? []);
 
         DB::beginTransaction();
@@ -169,7 +168,8 @@ class EbdTurmaController extends Controller
         $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
 
         return [
-            'classes' => EbdClasse::where('ativo', true)
+            'escolas' => app(\App\Services\EbdEscolasService::class)->daIgreja($igrejaId),
+            'classes' => EbdClasse::with('escola.igreja', 'escola.congregacao')->where('ativo', true)
                 ->where('igreja_id', $igrejaId)
                 ->orderBy('nome')
                 ->get(),
@@ -178,36 +178,7 @@ class EbdTurmaController extends Controller
                 ->whereHas('membro', fn ($q) => $q->where('igreja_id', $igrejaId))
                 ->orderByDesc('id')
                 ->get(),
-            'congregacoes' => CongregacoesCongregacao::query()
-                ->where('instituicao_id', $igrejaId)
-                ->where('ativo', true)
-                ->orderBy('nome')
-                ->get(['id', 'nome']),
         ];
-    }
-
-    private function resolveCongregacaoId(?string $congregacaoInput): ?int
-    {
-        if ($congregacaoInput === null || $congregacaoInput === '' || $congregacaoInput === 'sede') {
-            return null;
-        }
-
-        $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
-        $congregacaoId = (int) $congregacaoInput;
-
-        $exists = CongregacoesCongregacao::query()
-            ->where('id', $congregacaoId)
-            ->where('instituicao_id', $igrejaId)
-            ->where('ativo', true)
-            ->exists();
-
-        if (! $exists) {
-            throw ValidationException::withMessages([
-                'congregacao_id' => 'Congregação inválida para esta igreja.',
-            ]);
-        }
-
-        return $congregacaoId;
     }
 
     private function syncAlunos(EbdTurma $turma, array $alunoIds): void
@@ -275,20 +246,21 @@ class EbdTurmaController extends Controller
         }
     }
 
-    private function validateClasseByIgreja(int $classeId): void
+    private function validateClasseByIgreja(int $classeId, int $escolaId): EbdClasse
     {
         $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
 
-        $classeValida = EbdClasse::where('id', $classeId)
+        $classeValida = EbdClasse::with('escola')->where('id', $classeId)->where('escola_id', $escolaId)
             ->where('ativo', true)
             ->where('igreja_id', $igrejaId)
-            ->exists();
+            ->first();
 
         if (! $classeValida) {
             throw ValidationException::withMessages([
                 'classe_id' => 'Classe inválida ou inativa para esta igreja.',
             ]);
         }
+        return $classeValida;
     }
 
     private function authorizeByIgreja(EbdTurma $turma): void

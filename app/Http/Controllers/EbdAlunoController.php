@@ -60,7 +60,7 @@ class EbdAlunoController extends Controller
 
         return redirect()
             ->route('ebd.alunos.vinculos', $aluno->id)
-            ->with('success', 'Aluno vinculado com sucesso. Agora escolha a EBD para inclusão.');
+            ->with('success', 'Aluno vinculado com sucesso. Agora escolha a turma para inclusão.');
     }
 
     public function edit(EbdAluno $aluno)
@@ -115,7 +115,7 @@ class EbdAlunoController extends Controller
 
         $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
 
-        $turmas = EbdTurma::with(['classe', 'professor.membro'])
+        $turmas = EbdTurma::with(['classe.escola.igreja', 'classe.escola.congregacao', 'professor.membro'])
             ->where('ativo', true)
             ->whereHas('classe', fn ($q) => $q->where('igreja_id', $igrejaId)->where('ativo', true))
             ->orderByDesc('ano')
@@ -150,7 +150,7 @@ class EbdAlunoController extends Controller
             ->first();
 
         if (! $turma) {
-            return redirect()->back()->with('error', 'EBD inválida para a igreja logada.');
+            return redirect()->back()->with('error', 'Turma inválida para a igreja logada.');
         }
 
         $vinculoAtivo = EbdTurmaAluno::query()
@@ -160,7 +160,7 @@ class EbdAlunoController extends Controller
             ->first();
 
         if ($vinculoAtivo) {
-            return redirect()->back()->with('success', 'Esse aluno já está incluído nessa EBD.');
+            return redirect()->back()->with('success', 'Esse aluno já está incluído nessa turma.');
         }
 
         $vinculoInativo = EbdTurmaAluno::query()
@@ -185,7 +185,7 @@ class EbdAlunoController extends Controller
             ]);
         }
 
-        return redirect()->back()->with('success', 'Aluno incluído na EBD com sucesso.');
+        return redirect()->back()->with('success', 'Aluno incluído na turma com sucesso.');
     }
 
     public function removerTurma(EbdAluno $aluno, EbdTurma $turma)
@@ -199,7 +199,7 @@ class EbdAlunoController extends Controller
             ->exists();
 
         if (! $turmaValida) {
-            return redirect()->back()->with('error', 'EBD inválida para esta igreja.');
+            return redirect()->back()->with('error', 'Turma inválida para esta igreja.');
         }
 
         $vinculoAtivo = EbdTurmaAluno::query()
@@ -217,7 +217,7 @@ class EbdAlunoController extends Controller
             'data_saida' => Carbon::now()->toDateString(),
         ]);
 
-        return redirect()->back()->with('success', 'Aluno removido da EBD com sucesso.');
+        return redirect()->back()->with('success', 'Aluno removido da turma com sucesso.');
     }
 
     private function validateNoDuplicate(array $data, ?int $ignoreId = null): void
