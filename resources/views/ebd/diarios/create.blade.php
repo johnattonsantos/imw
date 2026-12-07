@@ -5,21 +5,31 @@
         <div class="statbox widget box box-shadow">
             <div class="widget-header p-3"><h5 class="mb-0">Novo Diário</h5></div>
             <div class="widget-content widget-content-area">
+                @if ($errors->any())
+                    <div class="alert alert-danger" role="alert">
+                        <strong>Não foi possível salvar o diário. Verifique:</strong>
+                        <ul class="mb-0">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 <form method="POST" action="{{ route('ebd.diarios.store') }}" id="formDiario">
                     @csrf
                     <div class="form-row">
                         <div class="form-group col-md-4">
-                            <label>EBD</label>
+                            <label>Turma</label>
                             <select name="turma_id" id="turma_id" class="form-control" required>
                                 <option value="">Selecione</option>
                                 @foreach ($turmas as $turma)
-                                    <option value="{{ $turma->id }}">{{ $turma->nome }} - {{ $turma->ano }}</option>
+                                    <option value="{{ $turma->id }}" {{ (string) old('turma_id') === (string) $turma->id ? 'selected' : '' }}>{{ $turma->nome }} - {{ $turma->ano }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div class="form-group col-md-4">
                             <label>Data da aula</label>
-                            <input type="date" name="data_aula" class="form-control" required>
+                            <input type="date" name="data_aula" class="form-control" value="{{ old('data_aula') }}" required>
                         </div>
                         <div class="form-group col-md-2">
                             <label>Hora início (HH:MM)</label>
@@ -45,7 +55,7 @@
 
                     <div class="form-group">
                         <label>Tema da aula</label>
-                        <input type="text" name="tema_aula" class="form-control" required>
+                        <input type="text" name="tema_aula" class="form-control" value="{{ old('tema_aula') }}" maxlength="160" required>
                     </div>
                     <div class="form-group">
                         <label>Conteúdo</label>
@@ -53,7 +63,7 @@
                     </div>
                     <div class="form-group">
                         <label>Observações</label>
-                        <textarea name="observacoes" class="form-control" rows="3"></textarea>
+                        <textarea name="observacoes" class="form-control" rows="3">{{ old('observacoes') }}</textarea>
                     </div>
 
                     <h6>Presenças</h6>
@@ -70,7 +80,7 @@
                         </table>
                     </div>
 
-                    <button class="btn btn-success">Salvar</button>
+                    <button type="submit" class="btn btn-success">Salvar</button>
                     <a href="{{ route('ebd.diarios.index') }}" class="btn btn-secondary">Cancelar</a>
                 </form>
             </div>
@@ -80,52 +90,35 @@
 
 @section('extras-scripts')
 <script src="{{ asset('gceu/tinymce/tinymce.min.js') }}?time={{ time() }}"></script>
+<script src="{{ asset('custom/js/ebd-diario-editor.js') }}?v={{ filemtime(public_path('custom/js/ebd-diario-editor.js')) }}"></script>
 <script>
 (function() {
-    if (typeof window.tinymce !== 'undefined') {
-        window.tinymce.init({
-            selector: '#conteudo',
-            height: 320,
-            menubar: true,
-            language: 'pt_BR',
-            theme: 'modern',
-            plugins: [
-                'advlist autolink lists link charmap print preview anchor',
-                'searchreplace visualblocks code fullscreen',
-                'insertdatetime table contextmenu paste code',
-            ],
-            toolbar: 'undo redo | styleselect | bold italic | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link | code',
-            relative_urls: false,
-            remove_script_host: false,
-            content_css: ['//www.tinymce.com/css/codepen.min.css'],
-        });
-    }
-
-    const form = document.getElementById('formDiario');
-    if (form) {
-        form.addEventListener('submit', function () {
-            if (typeof window.tinymce !== 'undefined') {
-                window.tinymce.triggerSave();
-            }
-        });
-    }
-
     const turmaSelect = document.getElementById('turma_id');
     const tbody = document.querySelector('#tabelaPresencas tbody');
     const base = @json(route('ebd.diarios.turma-alunos', ['turma' => '__ID__']));
+    const previous = @json(old('presencas', []));
+    const initialTurma = turmaSelect.value;
+    const status = document.createElement('div');
+    status.className = 'text-danger mb-2';
+    status.setAttribute('role', 'alert');
+    document.getElementById('tabelaPresencas').before(status);
+    let loadVersion = 0;
 
     const render = (rows) => {
         tbody.innerHTML = '';
         if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="3" class="text-center">Sem alunos ativos na EBD.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="3" class="text-center">Sem alunos ativos na turma. Vincule alunos antes de salvar o diário.</td></tr>';
             return;
         }
 
         rows.forEach((row, index) => {
+            const saved = turmaSelect.value === initialTurma
+                ? Object.values(previous).find(item => String(item.aluno_id) === String(row.aluno_id))
+                : null;
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>
-                    ${row.nome}
+                    <span class="aluno-nome"></span>
                     <input type="hidden" name="presencas[${index}][aluno_id]" value="${row.aluno_id}">
                 </td>
                 <td>
@@ -135,11 +128,19 @@
                     <input type="text" class="form-control" name="presencas[${index}][justificativa]">
                 </td>
             `;
+            tr.querySelector('.aluno-nome').textContent = row.nome || '';
+            if (saved) {
+                tr.querySelector('[type="checkbox"]').checked = String(saved.presente || '0') === '1';
+                tr.querySelector('[type="text"]').value = saved.justificativa || '';
+            }
             tbody.appendChild(tr);
         });
     };
 
-    turmaSelect.addEventListener('change', async () => {
+    const load = async () => {
+        const version = ++loadVersion;
+        status.textContent = '';
+        tbody.innerHTML = '';
         const turmaId = turmaSelect.value;
         if (!turmaId) {
             render([]);
@@ -147,10 +148,19 @@
         }
 
         const url = base.replace('__ID__', turmaId);
-        const response = await fetch(url);
-        const payload = await response.json();
-        render(payload.data || []);
-    });
+        try {
+            const response = await fetch(url, { headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error('Falha ao carregar presenças');
+            const payload = await response.json();
+            if (version !== loadVersion) return;
+            if (!Array.isArray(payload.data)) throw new Error('Resposta inválida');
+            render(payload.data);
+        } catch (error) {
+            if (version === loadVersion) status.textContent = 'Não foi possível carregar os alunos. Selecione a turma novamente; se persistir, atualize a página e confira sua sessão.';
+        }
+    };
+    turmaSelect.addEventListener('change', load);
+    if (turmaSelect.value) load();
 })();
 </script>
 @endsection
