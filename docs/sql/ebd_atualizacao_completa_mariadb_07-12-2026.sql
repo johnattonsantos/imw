@@ -34,6 +34,10 @@ SELECT 1 WHERE
     );
 
 -- 2. ESTRUTURA. Pode ser reexecutado sem duplicar tabela, coluna ou chave.
+-- O cadastro cria a turma antes de vincular professor nas telas de liderancas.
+ALTER TABLE ebd_turmas
+    MODIFY COLUMN professor_id BIGINT UNSIGNED NULL DEFAULT NULL;
+
 CREATE TABLE IF NOT EXISTS ebd_escolas (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     chave VARCHAR(80) NOT NULL UNIQUE,
