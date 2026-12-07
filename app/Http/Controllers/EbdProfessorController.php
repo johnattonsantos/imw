@@ -53,7 +53,7 @@ class EbdProfessorController extends Controller
 
         return redirect()
             ->route('ebd.professores.vinculos', $professor->id)
-            ->with('success', 'Professor vinculado com sucesso. Agora escolha a EBD para inclusão.');
+            ->with('success', 'Professor vinculado com sucesso. Agora escolha a turma para inclusão.');
     }
 
     public function edit(EbdProfessor $professore)
@@ -96,7 +96,7 @@ class EbdProfessorController extends Controller
 
         $igrejaId = Identifiable::fetchSessionIgrejaLocal()->id;
 
-        $turmas = EbdTurma::with(['classe', 'professor.membro'])
+        $turmas = EbdTurma::with(['classe.escola.igreja', 'classe.escola.congregacao', 'professor.membro'])
             ->where('ativo', true)
             ->whereHas('classe', fn ($q) => $q->where('igreja_id', $igrejaId)->where('ativo', true))
             ->orderByDesc('ano')
@@ -134,21 +134,21 @@ class EbdProfessorController extends Controller
             ->first();
 
         if (! $turma) {
-            return redirect()->back()->with('error', 'EBD inválida para a igreja logada.');
+            return redirect()->back()->with('error', 'Turma inválida para a igreja logada.');
         }
 
         if ((int) $turma->professor_id === (int) $professore->id) {
-            return redirect()->back()->with('success', 'Esse professor já está vinculado nessa EBD.');
+            return redirect()->back()->with('success', 'Esse professor já está vinculado nessa turma.');
         }
 
         $nomeProfessorAnterior = $turma->professor?->membro?->nome;
         $turma->update(['professor_id' => $professore->id]);
 
         if ($nomeProfessorAnterior) {
-            return redirect()->back()->with('success', 'Professor vinculado com sucesso. A EBD estava com ' . $nomeProfessorAnterior . '.');
+            return redirect()->back()->with('success', 'Professor vinculado com sucesso. A turma estava com ' . $nomeProfessorAnterior . '.');
         }
 
-        return redirect()->back()->with('success', 'Professor vinculado na EBD com sucesso.');
+        return redirect()->back()->with('success', 'Professor vinculado na turma com sucesso.');
     }
 
     private function validateNoDuplicate(array $data, ?int $ignoreId = null): void

@@ -8,6 +8,7 @@
                 <form method="POST" action="{{ route('ebd.classes.update', $classe->id) }}">
                     @csrf
                     @method('PUT')
+                    @include('ebd.partials.escola-select')
                     <div class="form-group">
                         <label>Nome</label>
                         <input type="text" class="form-control" name="nome" value="{{ $classe->nome }}" required>

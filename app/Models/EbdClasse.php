@@ -13,6 +13,7 @@ class EbdClasse extends Model
 
     protected $fillable = [
         'igreja_id',
+        'escola_id',
         'nome',
         'faixa_etaria',
         'descricao',
@@ -26,5 +27,15 @@ class EbdClasse extends Model
     public function turmas()
     {
         return $this->hasMany(EbdTurma::class, 'classe_id');
+    }
+
+    public function escola()
+    {
+        return $this->belongsTo(EbdEscola::class, 'escola_id');
+    }
+
+    public function igreja()
+    {
+        return $this->belongsTo(InstituicoesInstituicao::class, 'igreja_id');
     }
 }

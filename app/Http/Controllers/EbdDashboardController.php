@@ -21,7 +21,10 @@ class EbdDashboardController extends Controller
 
         $scopeMembro = fn ($query) => $query->where('igreja_id', $igrejaId);
 
+        $escolas = app(\App\Services\EbdEscolasService::class)->daIgreja($igrejaId);
+
         return view('ebd.dashboard', [
+            'totalEscolas' => $escolas->count(),
             'totalLiderancas' => EbdLideranca::whereHas('membro', $scopeMembro)->count(),
             'totalProfessores' => EbdProfessor::whereHas('membro', $scopeMembro)->count(),
             'totalAlunos' => EbdAluno::whereHas('membro', $scopeMembro)->count(),

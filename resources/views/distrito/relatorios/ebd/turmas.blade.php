@@ -4,7 +4,7 @@
     <x-breadcrumb :breadcrumbs="[
         ['text' => 'Home', 'url' => '/', 'active' => false],
         ['text' => 'Relatórios Distritais', 'url' => '#', 'active' => false],
-        ['text' => 'EBDs', 'url' => '#', 'active' => true],
+        ['text' => 'Turmas', 'url' => '#', 'active' => true],
     ]"></x-breadcrumb>
 @endsection
 
@@ -36,7 +36,7 @@
             <div class="widget-header">
                 <div class="row">
                     <div class="col-xl-12 col-md-12 col-sm-12 col-12">
-                        <h4>Relatório de EBDs (Distrital)</h4>
+                        <h4>Relatório de Turmas (Distrital)</h4>
                     </div>
                 </div>
             </div>
@@ -125,8 +125,8 @@
                             <tr>
                                 <th>Distrito</th>
                                 <th>Igreja</th>
-                                <th>EBD</th>
-                                <th>Classe</th>
+                                <th>Turma</th>
+                                <th>EBD</th><th>Classe</th>
                                 <th>Professor</th>
                                 <th>Ano</th>
                                 <th>Semestre</th>
@@ -137,10 +137,10 @@
                         <tbody>
                             @foreach ($turmas as $item)
                                 <tr>
-                                    <td>{{ $item->professor->membro->distrito->nome ?? '-' }}</td>
-                                    <td>{{ $item->professor->membro->igreja->nome ?? '-' }}</td>
+                                    <td>{{ $item->classe->igreja->instituicaoPai->nome ?? '-' }}</td>
+                                    <td>{{ $item->classe->igreja->nome ?? '-' }}</td>
                                     <td>{{ $item->nome }}</td>
-                                    <td>{{ $item->classe->nome ?? '-' }}</td>
+                                    <td>{{ $item->classe->escola->nome ?? '-' }}</td><td>{{ $item->classe->nome ?? '-' }}</td>
                                     <td>{{ $item->professor->membro->nome ?? '-' }}</td>
                                     <td>{{ $item->ano }}</td>
                                     <td>{{ $item->semestre ?? '-' }}</td>

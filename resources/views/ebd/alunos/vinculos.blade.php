@@ -26,21 +26,21 @@
                     @csrf
                     <div class="form-group row mb-4">
                         <div class="col-lg-2 text-right">
-                            <label class="control-label">EBD:</label>
+                            <label class="control-label">Turma:</label>
                         </div>
                         <div class="col-lg-6">
                             <select id="turma_id" name="turma_id" class="form-control" required>
                                 <option value="">Selecione</option>
                                 @foreach ($turmas as $turma)
                                     <option value="{{ $turma->id }}">
-                                        {{ $turma->nome }} - {{ $turma->classe->nome ?? '-' }} ({{ $turma->ano }}{{ $turma->semestre ? '/'.$turma->semestre : '' }})
+                                        {{ $turma->classe->escola->nome ?? 'EBD' }} / {{ $turma->nome }} - {{ $turma->classe->nome ?? '-' }} ({{ $turma->ano }}{{ $turma->semestre ? '/'.$turma->semestre : '' }})
                                     </option>
                                 @endforeach
                             </select>
                         </div>
                         <div class="col-lg-4">
                             <button class="btn btn-primary" type="submit">
-                                <x-bx-plus /> Adicionar Aluno na EBD
+                                <x-bx-plus /> Adicionar Aluno na turma
                             </button>
                             <a href="{{ route('ebd.alunos.index') }}" class="btn btn-secondary">Voltar</a>
                         </div>
@@ -48,12 +48,12 @@
                 </form>
 
                 <blockquote class="blockquote">
-                    <h5>EBDs em que o aluno está ativo</h5>
+                    <h5>Turmas em que o aluno está ativo</h5>
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped table-hover mb-0">
                             <thead>
                                 <tr>
-                                    <th>EBD</th>
+                                    <th>Turma</th>
                                     <th>Classe</th>
                                     <th>Professor</th>
                                     <th>Entrada</th>
@@ -68,7 +68,7 @@
                                         <td>{{ $vinculo->turma->professor->membro->nome ?? '-' }}</td>
                                         <td>{{ optional($vinculo->data_entrada)->format('d/m/Y') ?? '-' }}</td>
                                         <td>
-                                            <form method="POST" action="{{ route('ebd.alunos.vinculos.destroy', [$aluno->id, $vinculo->turma_id]) }}" onsubmit="return confirm('Remover aluno desta EBD?')">
+                                            <form method="POST" action="{{ route('ebd.alunos.vinculos.destroy', [$aluno->id, $vinculo->turma_id]) }}" onsubmit="return confirm('Remover aluno desta turma?')">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button class="btn btn-sm btn-danger">Remover</button>
@@ -77,7 +77,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="text-center">Aluno ainda não está vinculado em nenhuma EBD.</td>
+                                        <td colspan="5" class="text-center">Aluno ainda não está vinculado em nenhuma turma.</td>
                                     </tr>
                                 @endforelse
                             </tbody>

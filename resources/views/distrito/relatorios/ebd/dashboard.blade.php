@@ -70,10 +70,11 @@
                             ['titulo' => 'Professores', 'total' => $totalProfessores, 'rota' => route('distrito.relatorio.ebd.professores')],
                             ['titulo' => 'Alunos', 'total' => $totalAlunos, 'rota' => route('distrito.relatorio.ebd.alunos')],
                             ['titulo' => 'Classes', 'total' => $totalClasses, 'rota' => route('distrito.relatorio.ebd.classes')],
-                            ['titulo' => 'EBDs', 'total' => $totalTurmas, 'rota' => route('distrito.relatorio.ebd.turmas')],
+                            ['titulo' => 'EBDs', 'total' => $totalEscolas, 'rota' => route('distrito.relatorio.ebd.escolas')],
+                            ['titulo' => 'Turmas', 'total' => $totalTurmas, 'rota' => route('distrito.relatorio.ebd.turmas')],
                             ['titulo' => 'Diários', 'total' => $totalDiarios, 'rota' => route('distrito.relatorio.ebd.diarios')],
                             ['titulo' => 'Agenda', 'total' => $totalAgendas, 'rota' => route('distrito.relatorio.ebd.agendas')],
-                            ['titulo' => 'Estatísticas EBD', 'total' => $totalTurmas, 'rota' => route('distrito.relatorio.ebd.estatisticas')],
+                            ['titulo' => 'Estatísticas EBD', 'total' => $totalEscolas, 'rota' => route('distrito.relatorio.ebd.estatisticas')],
                             ['titulo' => 'Relatório Geral', 'total' => $totalAlunos, 'rota' => route('distrito.relatorio.ebd.geral')],
                         ];
                     @endphp
