@@ -1,16 +1,3 @@
--- INSTALACAO NOVA DO MODULO EBD - MARIADB 10.2.3+.
--- Todas as 10 tabelas de cadastro ficam VAZIAS. Nenhum dado e copiado.
--- Nao cria usuarios, perfis, instituicoes ou membros. Nao concede permissoes.
--- Executar no banco do IMW, com backup e aplicacao em manutencao.
--- DBeaver: executar como SCRIPT (Alt+X), na mesma aba/conexao, PARANDO em erros.
--- Nao continuar se a validacao falhar. DDL nao e desfeito com ROLLBACK.
--- NAO usar para atualizar modulo existente: nessa situacao usar o SQL de atualizacao.
--- Dependencias existentes: membresia_membros, instituicoes_instituicoes,
--- congregacoes_congregacoes; InnoDB e tipos/collation compativeis com os abaixo.
--- Publicar tambem os arquivos atualizados do modulo (PHP, Blade, JS e rotas).
--- As escolas sao sincronizadas pela aplicacao ao acessar as telas da EBD.
-
--- 1. Validacao. O nome da restricao indica a condicao que precisa ser corrigida.
 DROP TEMPORARY TABLE IF EXISTS imw_ebd_instalacao_validacao;
 CREATE TEMPORARY TABLE imw_ebd_instalacao_validacao (
     tabelas_ebd_existentes INT NOT NULL,

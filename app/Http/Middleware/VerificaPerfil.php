@@ -56,6 +56,7 @@ class VerificaPerfil
 
         app(\App\Services\ServiceRegiaoRelatorios\VincularInstituicaoLoginService::class)->registrar($request);
 
-        return $next($request);
+        // Tambem restringe a primeira requisicao, apos selecionar o perfil unico.
+        return app(RestringePerfilJuridico::class)->handle($request, $next);
     }
 }

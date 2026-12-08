@@ -12,6 +12,14 @@ class GetBaseParamsService
 {
     public function execute()
     {
+        if (\App\Support\PerfilJuridico::ativo()) {
+            return (object) [
+                'notificacoesTransferencia' => null,
+                'hasNovaComunicacao' => false,
+                'quantidadeNovasComunicacoes' => 0,
+            ];
+        }
+
         $quantidadeNovasComunicacoes = $this->countNovasComunicacoes();
 
         return (object) [

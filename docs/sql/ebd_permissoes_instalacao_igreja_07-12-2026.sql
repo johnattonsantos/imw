@@ -1,8 +1,4 @@
--- OPCIONAL: permissoes EBD para Administrador e Pastor, nivel Igreja (I).
--- Executar depois da estrutura, com backup, na mesma conexao, parando em erros.
--- Nao insere dados nas tabelas ebd_*. Nao cria usuarios ou perfis.
--- Nao concede acesso a Secretario, outros perfis locais, distrito ou regiao.
--- Perfis existentes sao localizados por nome/nivel, nunca por IDs fixos.
+
 DROP TEMPORARY TABLE IF EXISTS imw_ebd_permissoes_validacao;
 CREATE TEMPORARY TABLE imw_ebd_permissoes_validacao (
     administradores INT NOT NULL,

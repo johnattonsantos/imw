@@ -36,6 +36,7 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\SetLocale::class,
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
+            \App\Http\Middleware\RestringePerfilJuridico::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ],
 

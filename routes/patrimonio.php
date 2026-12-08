@@ -11,7 +11,7 @@ use App\Http\Controllers\Patrimonio\PatrimonioRelatoriosController;
 use App\Http\Controllers\Patrimonio\PatrimonioRiscosJuridicosController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth'])->prefix('patrimonio')->name('patrimonio.')->group(function () {
+Route::middleware(['auth', \App\Http\Middleware\VerificaPerfil::class])->prefix('patrimonio')->name('patrimonio.')->group(function () {
     Route::get('/', [PatrimonioDashboardController::class, 'index'])
         ->name('dashboard')
         ->middleware(['seguranca:patrimonio-dashboard']);

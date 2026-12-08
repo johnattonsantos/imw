@@ -1179,11 +1179,22 @@ class HomeController extends Controller
     {
         if ($request->has('instituicao_id')) {
 
+            $vinculo = PerfilUser::query()
+                ->join('perfils', 'perfils.id', '=', 'perfil_user.perfil_id')
+                ->join('instituicoes_instituicoes as i', 'i.id', '=', 'perfil_user.instituicao_id')
+                ->where('perfil_user.user_id', Auth::id())
+                ->where('perfil_user.instituicao_id', $request->input('instituicao_id'))
+                ->where('perfil_user.perfil_id', $request->input('perfil_id'))
+                ->whereNull('perfils.deleted_at')
+                ->select('i.id as instituicao_id', 'i.nome as instituicao_nome', 'perfils.id as perfil_id', 'perfils.nome as perfil_nome')
+                ->first();
+            abort_unless($vinculo, 403, 'Perfil não vinculado ao usuário.');
+
             $perfil = app(IdentificaPerfilService::class)->execute(
-                $request->instituicao_id,
-                $request->instituicao_nome,
-                $request->perfil_id,
-                $request->perfil_nome,
+                $vinculo->instituicao_id,
+                $vinculo->instituicao_nome,
+                $vinculo->perfil_id,
+                $vinculo->perfil_nome,
             );
 
             session(['session_perfil' => $perfil]);
