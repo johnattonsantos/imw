@@ -12,15 +12,29 @@ class PerfilJuridico
     public const REGRAS = [
         'juridico-regiao',
         'juridico-regiao-acoes',
-        'juridico-regiao-acoes-novo',
-        'juridico-regiao-acoes-editar',
-        'juridico-regiao-acoes-excluir',
         'juridico-regiao-advogados',
-        'juridico-regiao-advogados-novo',
-        'juridico-regiao-advogados-editar',
-        'juridico-regiao-advogados-excluir',
         'juridico-regiao-relatorios',
     ];
+
+    public const ADMINISTRADORES_REGIONAIS = [
+        'Administrador Região', 'Administrador Regiao',
+        'Administrador - Região', 'Administrador - Regiao',
+    ];
+
+    public static function podeAcessarModulo(): bool
+    {
+        $id = (int) data_get(session('session_perfil'), 'perfil_id', 0);
+        if (!$id) {
+            return false;
+        }
+        $key = 'acesso_juridico_'.$id;
+        if (!request()->attributes->has($key)) {
+            request()->attributes->set($key, Perfil::query()->whereKey($id)->where('nivel', 'R')
+                ->whereIn('nome', array_merge([self::NOME], self::ADMINISTRADORES_REGIONAIS))->exists());
+        }
+
+        return (bool) request()->attributes->get($key);
+    }
 
     public static function ativo(): bool
     {

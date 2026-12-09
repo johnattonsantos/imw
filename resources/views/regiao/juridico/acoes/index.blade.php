@@ -16,9 +16,7 @@
         <div class="widget-header"><div class="row"><div class="col-12"><h4>Ações Judiciais</h4></div></div></div>
         <div class="widget-content widget-content-area">
             <div class="mb-3">
-                @if (auth()->check() && auth()->user()->hasPerfilRegra('juridico-regiao-acoes-novo'))
                     <a href="{{ route('regiao.juridico.acoes.create') }}" class="btn btn-primary btn-sm">Nova Ação</a>
-                @endif
                 <a href="{{ route('regiao.juridico.relatorios') }}" class="btn btn-secondary btn-sm">Relatórios</a>
             </div>
             <div class="table-responsive">
@@ -45,16 +43,12 @@
                                 <td>{{ $resultadoOptions[$acao->resultado] ?? $acao->resultado }}</td>
                                 <td class="table-action">
                                     <a href="{{ route('regiao.juridico.acoes.show', $acao) }}" class="btn btn-sm btn-info btn-rounded" title="Ver">Ver</a>
-                                    @if (auth()->check() && auth()->user()->hasPerfilRegra('juridico-regiao-acoes-editar'))
                                         <a href="{{ route('regiao.juridico.acoes.edit', $acao) }}" class="btn btn-sm btn-dark btn-rounded" title="Editar">Editar</a>
-                                    @endif
-                                    @if (auth()->check() && auth()->user()->hasPerfilRegra('juridico-regiao-acoes-excluir'))
                                         <form action="{{ route('regiao.juridico.acoes.destroy', $acao) }}" method="POST" class="d-inline" onsubmit="return confirm('Deseja excluir esta ação judicial?')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-danger btn-rounded">Excluir</button>
                                         </form>
-                                    @endif
                                 </td>
                             </tr>
                         @empty

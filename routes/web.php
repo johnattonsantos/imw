@@ -493,21 +493,22 @@ Route::middleware(['auth'])->group(function () {
                 ->middleware(['seguranca:regiao-menu-relatorio-patrimonio']);
         });
 
-        Route::prefix('regiao/juridico')->name('regiao.juridico.')->group(function () {
+        Route::prefix('regiao/juridico')->name('regiao.juridico.')
+            ->middleware([\App\Http\Middleware\AcessoJuridicoRegional::class, 'seguranca:juridico-regiao'])->group(function () {
             Route::get('/acoes', [RegiaoJuridicoController::class, 'indexAcoes'])->name('acoes.index')->middleware(['seguranca:juridico-regiao-acoes']);
-            Route::get('/acoes/novo', [RegiaoJuridicoController::class, 'createAcao'])->name('acoes.create')->middleware(['seguranca:juridico-regiao-acoes-novo']);
-            Route::post('/acoes', [RegiaoJuridicoController::class, 'storeAcao'])->name('acoes.store')->middleware(['seguranca:juridico-regiao-acoes-novo']);
+            Route::get('/acoes/novo', [RegiaoJuridicoController::class, 'createAcao'])->name('acoes.create')->middleware(['seguranca:juridico-regiao-acoes']);
+            Route::post('/acoes', [RegiaoJuridicoController::class, 'storeAcao'])->name('acoes.store')->middleware(['seguranca:juridico-regiao-acoes']);
             Route::get('/acoes/{acao}', [RegiaoJuridicoController::class, 'showAcao'])->name('acoes.show')->middleware(['seguranca:juridico-regiao-acoes']);
-            Route::get('/acoes/{acao}/editar', [RegiaoJuridicoController::class, 'editAcao'])->name('acoes.edit')->middleware(['seguranca:juridico-regiao-acoes-editar']);
-            Route::put('/acoes/{acao}', [RegiaoJuridicoController::class, 'updateAcao'])->name('acoes.update')->middleware(['seguranca:juridico-regiao-acoes-editar']);
-            Route::delete('/acoes/{acao}', [RegiaoJuridicoController::class, 'destroyAcao'])->name('acoes.destroy')->middleware(['seguranca:juridico-regiao-acoes-excluir']);
+            Route::get('/acoes/{acao}/editar', [RegiaoJuridicoController::class, 'editAcao'])->name('acoes.edit')->middleware(['seguranca:juridico-regiao-acoes']);
+            Route::put('/acoes/{acao}', [RegiaoJuridicoController::class, 'updateAcao'])->name('acoes.update')->middleware(['seguranca:juridico-regiao-acoes']);
+            Route::delete('/acoes/{acao}', [RegiaoJuridicoController::class, 'destroyAcao'])->name('acoes.destroy')->middleware(['seguranca:juridico-regiao-acoes']);
 
             Route::get('/advogados', [RegiaoJuridicoController::class, 'indexAdvogados'])->name('advogados.index')->middleware(['seguranca:juridico-regiao-advogados']);
-            Route::get('/advogados/novo', [RegiaoJuridicoController::class, 'createAdvogado'])->name('advogados.create')->middleware(['seguranca:juridico-regiao-advogados-novo']);
-            Route::post('/advogados', [RegiaoJuridicoController::class, 'storeAdvogado'])->name('advogados.store')->middleware(['seguranca:juridico-regiao-advogados-novo']);
-            Route::get('/advogados/{advogado}/editar', [RegiaoJuridicoController::class, 'editAdvogado'])->name('advogados.edit')->middleware(['seguranca:juridico-regiao-advogados-editar']);
-            Route::put('/advogados/{advogado}', [RegiaoJuridicoController::class, 'updateAdvogado'])->name('advogados.update')->middleware(['seguranca:juridico-regiao-advogados-editar']);
-            Route::delete('/advogados/{advogado}', [RegiaoJuridicoController::class, 'destroyAdvogado'])->name('advogados.destroy')->middleware(['seguranca:juridico-regiao-advogados-excluir']);
+            Route::get('/advogados/novo', [RegiaoJuridicoController::class, 'createAdvogado'])->name('advogados.create')->middleware(['seguranca:juridico-regiao-advogados']);
+            Route::post('/advogados', [RegiaoJuridicoController::class, 'storeAdvogado'])->name('advogados.store')->middleware(['seguranca:juridico-regiao-advogados']);
+            Route::get('/advogados/{advogado}/editar', [RegiaoJuridicoController::class, 'editAdvogado'])->name('advogados.edit')->middleware(['seguranca:juridico-regiao-advogados']);
+            Route::put('/advogados/{advogado}', [RegiaoJuridicoController::class, 'updateAdvogado'])->name('advogados.update')->middleware(['seguranca:juridico-regiao-advogados']);
+            Route::delete('/advogados/{advogado}', [RegiaoJuridicoController::class, 'destroyAdvogado'])->name('advogados.destroy')->middleware(['seguranca:juridico-regiao-advogados']);
 
             Route::get('/relatorios', [RegiaoJuridicoController::class, 'relatorios'])->name('relatorios')->middleware(['seguranca:juridico-regiao-relatorios']);
         });

@@ -45,9 +45,7 @@
             <p><strong>Observações:</strong><br>{{ $acao->observacoes ?: '-' }}</p>
             <div class="d-flex justify-content-between">
                 <a href="{{ route('regiao.juridico.acoes.index') }}" class="btn btn-light">Voltar</a>
-                @if (auth()->check() && auth()->user()->hasPerfilRegra('juridico-regiao-acoes-editar'))
                     <a href="{{ route('regiao.juridico.acoes.edit', $acao) }}" class="btn btn-primary">Editar</a>
-                @endif
             </div>
         </div>
     </div>

@@ -21,6 +21,10 @@ class PerfilJuridicoRegionalSeeder extends Seeder
                 'nome' => PerfilJuridico::NOME, 'nivel' => 'R', 'created_at' => now(), 'updated_at' => now(),
             ]);
 
+            $perfilIds = DB::table('perfils')->where('nivel', 'R')->whereNull('deleted_at')
+                ->whereIn('nome', array_merge([PerfilJuridico::NOME], PerfilJuridico::ADMINISTRADORES_REGIONAIS))
+                ->pluck('id');
+
             foreach (PerfilJuridico::REGRAS as $nome) {
                 $regraId = DB::table('regras')->where('nome', $nome)->whereNull('deleted_at')->min('id');
                 if (!$regraId) {
@@ -28,12 +32,14 @@ class PerfilJuridicoRegionalSeeder extends Seeder
                         'nome' => $nome, 'created_at' => now(), 'updated_at' => now(),
                     ]);
                 }
-                $existe = DB::table('perfil_regra as pr')->join('regras as r', 'r.id', '=', 'pr.regra_id')
-                    ->where('pr.perfil_id', $perfilId)->where('r.nome', $nome)->whereNull('r.deleted_at')->exists();
-                if (!$existe) {
-                    DB::table('perfil_regra')->insert([
-                        'perfil_id' => $perfilId, 'regra_id' => $regraId, 'created_at' => now(), 'updated_at' => now(),
-                    ]);
+                foreach ($perfilIds as $destinoId) {
+                    $existe = DB::table('perfil_regra as pr')->join('regras as r', 'r.id', '=', 'pr.regra_id')
+                        ->where('pr.perfil_id', $destinoId)->where('r.nome', $nome)->whereNull('r.deleted_at')->exists();
+                    if (!$existe) {
+                        DB::table('perfil_regra')->insert([
+                            'perfil_id' => $destinoId, 'regra_id' => $regraId, 'created_at' => now(), 'updated_at' => now(),
+                        ]);
+                    }
                 }
             }
 
