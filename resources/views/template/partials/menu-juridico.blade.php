@@ -1,4 +1,4 @@
-             @if (auth()->check() && auth()->user()->hasPerfilRegra('juridico-regiao'))
+             @if (auth()->check() && \App\Support\PerfilJuridico::podeAcessarModulo() && auth()->user()->hasPerfilRegra('juridico-regiao'))
                  <li class="menu">
                      <a href="#juridico-regiao" data-toggle="collapse" aria-expanded="{{ Request::is('regiao/juridico*') ? 'true' : 'false' }}"
                          class="dropdown-toggle">

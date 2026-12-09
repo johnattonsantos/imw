@@ -16,9 +16,7 @@
         <div class="widget-header"><div class="row"><div class="col-12"><h4>Advogados</h4></div></div></div>
         <div class="widget-content widget-content-area">
             <div class="mb-3">
-                @if (auth()->check() && auth()->user()->hasPerfilRegra('juridico-regiao-advogados-novo'))
                     <a href="{{ route('regiao.juridico.advogados.create') }}" class="btn btn-primary btn-sm">Novo Advogado</a>
-                @endif
             </div>
             <div class="table-responsive">
                 <table class="table table-striped table-bordered">
@@ -43,16 +41,12 @@
                                 <td>{{ $advogado->email ?: '-' }}</td>
                                 <td>{{ $advogado->endereco_escritorio ?: '-' }}</td>
                                 <td>
-                                    @if (auth()->check() && auth()->user()->hasPerfilRegra('juridico-regiao-advogados-editar'))
                                         <a href="{{ route('regiao.juridico.advogados.edit', $advogado) }}" class="btn btn-sm btn-dark btn-rounded">Editar</a>
-                                    @endif
-                                    @if (auth()->check() && auth()->user()->hasPerfilRegra('juridico-regiao-advogados-excluir'))
                                         <form action="{{ route('regiao.juridico.advogados.destroy', $advogado) }}" method="POST" class="d-inline" onsubmit="return confirm('Deseja excluir este advogado?')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-danger btn-rounded">Excluir</button>
                                         </form>
-                                    @endif
                                 </td>
                             </tr>
                         @empty
