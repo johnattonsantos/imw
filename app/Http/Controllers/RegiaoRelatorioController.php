@@ -552,6 +552,13 @@ class RegiaoRelatorioController extends Controller
 
     public function financeiroPorCategoria(Request $request)
     {
+        if ($request->hasAny(['dt_inicial', 'dt_final', 'categoria'])) {
+            $request->validate([
+                'categoria' => ['required', 'integer', 'exists:financeiro_plano_contas_categoria,id'],
+                'dt_inicial' => ['required', 'date_format:Y-m-d'],
+                'dt_final' => ['required', 'date_format:Y-m-d', 'after_or_equal:dt_inicial'],
+            ]);
+        }
         $dataInicial = $request->input('dt_inicial');
         $dataFinal = $request->input('dt_final');
         $categoriaId = $request->input('categoria');

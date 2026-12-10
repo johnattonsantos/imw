@@ -30,6 +30,13 @@
             </div>
         </div>
         <div class="widget-content widget-content-area">
+            @if ($errors->any())
+                <div class="alert alert-danger" role="alert">
+                    @foreach ($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
             <form class="form-vertical" id="filter_form" method="GET">
                 <div class="row col-md-12">
                     <div class="form-group mb-4 col-md-3">
@@ -75,6 +82,9 @@
     </div>
 </div>
 
+@if ($detalhadoClerigos)
+    @include('regiao.relatorios.partials.financeiro-clerigos-por-conta')
+@else
 @if(request()->input('dt_inicial'))
 <div class="col-lg-12 col-12 layout-spacing">
     <div class="statbox widget box box-shadow">
@@ -183,9 +193,12 @@
     </div>
 </div>
 @endif
+@endif
 @endsection
 @section('extras-scripts')
+    @unless ($detalhadoClerigos)
     <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+    @endunless
     <script src="https://cdn.datatables.net/2.3.2/js/dataTables.js"></script>
     <script src="https://cdn.datatables.net/searchbuilder/1.8.2/js/dataTables.searchBuilder.js"></script>
     <script src="https://cdn.datatables.net/searchbuilder/1.8.2/js/searchBuilder.dataTables.js"></script>
@@ -201,6 +214,9 @@
     <script src="{{ asset('theme/assets/js/planilha/FileSaver.min.js') }}"></script>
     <script src="{{ asset('theme/assets/js/planilha/xlsx.full.min.js') }}"></script>
     <script src="{{ asset('theme/assets/js/planilha/planilha.js') }}"></script>
+    @if ($detalhadoClerigos)
+        <script src="{{ asset('custom/js/financeiro-clerigos-por-conta.js') }}?v={{ filemtime(public_path('custom/js/financeiro-clerigos-por-conta.js')) }}"></script>
+    @else
     <script>
         $('.exibir-front').show();
         $('.exibir-excel').hide()
@@ -314,5 +330,6 @@
         }
     });
     </script>
+    @endif
 
 @endsection
