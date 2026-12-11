@@ -552,18 +552,20 @@ class RegiaoRelatorioController extends Controller
 
     public function financeiroPorCategoria(Request $request)
     {
-        if ($request->hasAny(['dt_inicial', 'dt_final', 'categoria'])) {
+        if ($request->hasAny(['categoria', 'dt_inicial', 'dt_final', 'movimentacao'])) {
             $request->validate([
                 'categoria' => ['required', 'integer', 'exists:financeiro_plano_contas_categoria,id'],
                 'dt_inicial' => ['required', 'date_format:Y-m-d'],
                 'dt_final' => ['required', 'date_format:Y-m-d', 'after_or_equal:dt_inicial'],
+                'movimentacao' => ['nullable', 'in:categoria,dizimos,despesas'],
             ]);
         }
         $dataInicial = $request->input('dt_inicial');
         $dataFinal = $request->input('dt_final');
         $categoriaId = $request->input('categoria');
 
-        $data = app(FinanceiroPorCategoriaService::class)->execute($dataInicial, $dataFinal, $categoriaId);
+        $data = app(FinanceiroPorCategoriaService::class)->execute($dataInicial, $dataFinal, $categoriaId,
+            $request->input('movimentacao') ?: 'categoria');
 
         return view('regiao.relatorios.financeiro-por-categotia', $data);
     }
