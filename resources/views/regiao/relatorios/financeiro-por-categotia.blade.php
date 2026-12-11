@@ -30,16 +30,9 @@
             </div>
         </div>
         <div class="widget-content widget-content-area">
-            @if ($errors->any())
-                <div class="alert alert-danger" role="alert">
-                    @foreach ($errors->all() as $error)
-                        <div>{{ $error }}</div>
-                    @endforeach
-                </div>
-            @endif
             <form class="form-vertical" id="filter_form" method="GET">
-                <div class="form-row">
-                    <div class="form-group mb-4 col-lg-3 col-md-6">
+                <div class="row col-md-12">
+                    <div class="form-group mb-4 col-md-3">
                         <div>
                             <label class="control-label">{{ __('* Categoria:') }}</label>
                         </div>
@@ -47,20 +40,12 @@
                             <select class="form-control" id="categoria" name="categoria" required>
                                 <option value="">{{ __('Selecione') }}</option>
                                 @foreach($categorias as $item)
-                                    <option value="{{ $item->id }}" data-clerigos="{{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii(trim($item->nome))) === 'clerigos' ? '1' : '0' }}" {{ request()->input('categoria') == $item->id ? 'selected' : '' }}>{{ $item->nome }}</option>
+                                    <option value="{{ $item->id }}" {{ request()->input('categoria') == $item->id ? 'selected' : '' }}>{{ $item->nome }}</option>
                                 @endforeach
                             </select>
                         </div>
                     </div>
-                    <div id="filtro_movimentacao" class="form-group mb-4 col-lg-3 col-md-6 {{ $exibirClerigo ? '' : 'd-none' }}">
-                        <label for="movimentacao">{{ __('Movimentação:') }}</label>
-                        <select id="movimentacao" name="movimentacao" class="form-control" {{ $exibirClerigo ? '' : 'disabled' }}>
-                            @foreach ($filtrosMovimentacao as $valor => $rotulo)
-                                <option value="{{ $valor }}" {{ $movimentacao === $valor ? 'selected' : '' }}>{{ $rotulo }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="form-group mb-4 col-lg-2 col-md-6" id="filtros_data">
+                    <div class="form-group mb-4 col-md-3" id="filtros_data">
                         <div>
                             <label class="control-label">{{ __('* Data Inicial:') }}</label>
                         </div>
@@ -68,7 +53,7 @@
                             <input type="date" class="form-control @error('dt_inicial') is-invalid @enderror" id="dt_inicial" name="dt_inicial" value="{{ request()->input('dt_inicial') }}" required>
                         </div>
                     </div>
-                    <div class="form-group mb-4 col-lg-2 col-md-6">
+                    <div class="for-group mb-4 col-md-3">
                         <div>
                             <label class="control-label">{{ __('* Data Final:') }}</label>
                         </div>
@@ -76,7 +61,7 @@
                             <input type="date" class="form-control @error('dt_final') is-invalid @enderror" id="dt_final" name="dt_final" value="{{ request()->input('dt_final') }}" required>
                         </div>
                     </div>
-                    <div class="form-group mb-1 col-lg-2 col-md-6">
+                    <div class="form-group mb-1 col-md-3">
                         <div class="col-lg-2"></div>
                         <div>
                             <button id="btn_buscar" type="submit" name="action" value="buscar" title="{{ __('Buscar dados do Relatório') }}"  style="margin-top: 30px;" class="btn btn-primary">
@@ -106,8 +91,6 @@
                                         <th>{{ __('DISTRITO') }}</th>
                                         <th>{{ __('IGREJA') }}</th>
                                         <th>{{ __('CATEGORIA') }}</th>
-                                        <th>{{ __('CONTA / DESCRIÇÃO') }}</th>
-                                        @if ($exibirClerigo)<th>{{ __('CLÉRIGO') }}</th>@endif
                                         <th>{{ __('VALOR') }}</th>
                                     </tr>
                                 </thead>
@@ -119,8 +102,6 @@
                                                 <td>{{ $dado->distrito->distrito }}</td>
                                                 <td>{{ $igreja->igreja }}</td>
                                                 <td>{{ $igreja->nome }}</td>
-                                                <td>{{ $igreja->conta_numero }} - {{ $igreja->conta_descricao }}</td>
-                                                @if ($exibirClerigo)<td>{{ $igreja->clerigo }}</td>@endif
                                                 <td>{{ number_format($igreja->valor, 2, ',', '.') }}</td>
                                             </tr>
                                             @endforeach
@@ -128,8 +109,6 @@
                                                 <td><b>{{ $dado->distrito->distrito }} Total</b></td>
                                                 <td>-</td>
                                                 <td>-</td>
-                                                <td>-</td>
-                                                @if ($exibirClerigo)<td>-</td>@endif
                                                 <td><b>{{ number_format($dado->distrito->valor, 2, ',', '.') }}</b></td>
                                             </tr>
                                         @endforeach
@@ -137,15 +116,11 @@
                                             <td><b>{{ __('Total Geral') }}</b></td>
                                             <td>-</td>
                                             <td>-</td>
-                                            <td>-</td>
-                                            @if ($exibirClerigo)<td>-</td>@endif
                                             <td><b>{{ number_format($dados['TotalGeral']->valor, 2, ',', '.') }}</b></td>
                                         </tr>
                                     @else
                                         <tr>
                                             <td>{{ __('Nenhum registro encontrado') }}</td>
-                                            @if ($exibirClerigo)<td></td>@endif
-                                            <td></td>
                                             <td></td>
                                             <td></td>
                                             <td></td>
@@ -156,17 +131,12 @@
                         </div>
                         <div class="col-12 exibir-front">
                             <h4 class="mt-3">{{ $titulo }}</h4>
-                            @if ($movimentacao === 'despesas')
-                                <p class="small text-muted">Inclui saídas em contas pastorais, anuênio, verba excedente e outras despesas com clérigo vinculado, mesmo cadastradas em outra categoria. Sem vínculo, o nome não é presumido.</p>
-                            @endif
                              <table class="table table-bordered table-striped table-hover mb-4 display nowrap" id="financeiro-por-categoria">
                                 <thead>
                                     <tr>
                                         <th>{{ __('DISTRITO') }}</th>
                                         <th>{{ __('IGREJA') }}</th>
                                         <th>{{ __('CATEGORIA') }}</th>
-                                        <th>{{ __('CONTA / DESCRIÇÃO') }}</th>
-                                        @if ($exibirClerigo)<th>{{ __('CLÉRIGO') }}</th>@endif
                                         <th >{{ __('VALOR') }}</th>
                                     </tr>
                                 </thead>
@@ -178,8 +148,6 @@
                                                 <td>{{ $dado->distrito->distrito }}</td>
                                                 <td>{{ $igreja->igreja }}</td>
                                                 <td>{{ $igreja->nome }}</td>
-                                                <td>{{ $igreja->conta_numero }} - {{ $igreja->conta_descricao }}</td>
-                                                @if ($exibirClerigo)<td>{{ $igreja->clerigo }}</td>@endif
                                                 <td>{{ number_format($igreja->valor, 2, ',', '.') }}</td>
                                             </tr>
                                             @endforeach
@@ -187,8 +155,6 @@
                                                 <td><b>{{ $dado->distrito->distrito }} Total</b></td>
                                                 <td>-</td>
                                                 <td>-</td>
-                                                <td>-</td>
-                                                @if ($exibirClerigo)<td>-</td>@endif
                                                 <td><b>{{ number_format($dado->distrito->valor, 2, ',', '.') }}</b></td>
                                             </tr>
                                         @endforeach
@@ -196,15 +162,11 @@
                                                 <td><b>{{ __('Total Geral') }}</b></td>
                                                 <td>-</td>
                                                 <td>-</td>
-                                                <td>-</td>
-                                                @if ($exibirClerigo)<td>-</td>@endif
                                                 <td><b>{{ number_format($dados['TotalGeral']->valor, 2, ',', '.') }}</b></td>
                                             </tr>
                                     @else
                                         <tr>
                                             <td>{{ __('Nenhum registro encontrado') }}</td>
-                                            @if ($exibirClerigo)<td></td>@endif
-                                            <td></td>
                                             <td></td>
                                             <td></td>
                                             <td></td>
@@ -240,17 +202,6 @@
     <script src="{{ asset('theme/assets/js/planilha/xlsx.full.min.js') }}"></script>
     <script src="{{ asset('theme/assets/js/planilha/planilha.js') }}"></script>
     <script>
-        const categoriaSelect = document.getElementById('categoria');
-        const movimentacaoSelect = document.getElementById('movimentacao');
-        function atualizarFiltroMovimentacao() {
-            const opcao = categoriaSelect.options[categoriaSelect.selectedIndex];
-            const clerigos = opcao && opcao.dataset.clerigos === '1';
-            document.getElementById('filtro_movimentacao').classList.toggle('d-none', !clerigos);
-            movimentacaoSelect.disabled = !clerigos;
-            if (!clerigos) movimentacaoSelect.value = 'categoria';
-        }
-        categoriaSelect.addEventListener('change', atualizarFiltroMovimentacao);
-        atualizarFiltroMovimentacao();
         $('.exibir-front').show();
         $('.exibir-excel').hide()
     var titulo = $('#titulo').val();
@@ -350,7 +301,6 @@
                         objLayout['paddingRight'] = function(i) { return 4; };
                         doc.content[0].layout = objLayout;
                     },
-                    orientation: 'landscape',
                     pageSize: 'LEGAL'
                 }
                 ]

@@ -552,21 +552,51 @@ class RegiaoRelatorioController extends Controller
 
     public function financeiroPorCategoria(Request $request)
     {
-        if ($request->hasAny(['categoria', 'dt_inicial', 'dt_final', 'movimentacao'])) {
+        // Preserva links mensais gerados antes de separar os dois relatorios.
+        if ((!$request->has('dt_inicial') && $request->filled('mes_inicial'))
+            || (!$request->has('dt_final') && $request->filled('mes_final'))) {
+            $request->validate([
+                'mes_inicial' => ['nullable', 'date_format:Y-m'],
+                'mes_final' => ['nullable', 'date_format:Y-m'],
+            ]);
+            if (!$request->has('dt_inicial') && $request->filled('mes_inicial')) {
+                $request->merge(['dt_inicial' => \Carbon\Carbon::createFromFormat('!Y-m', $request->input('mes_inicial'))->startOfMonth()->toDateString()]);
+            }
+            if (!$request->has('dt_final') && $request->filled('mes_final')) {
+                $request->merge(['dt_final' => \Carbon\Carbon::createFromFormat('!Y-m', $request->input('mes_final'))->endOfMonth()->toDateString()]);
+            }
+        }
+        if ($request->hasAny(['categoria', 'dt_inicial', 'dt_final'])) {
             $request->validate([
                 'categoria' => ['required', 'integer', 'exists:financeiro_plano_contas_categoria,id'],
                 'dt_inicial' => ['required', 'date_format:Y-m-d'],
                 'dt_final' => ['required', 'date_format:Y-m-d', 'after_or_equal:dt_inicial'],
-                'movimentacao' => ['nullable', 'in:categoria,dizimos,despesas'],
             ]);
         }
-        $dataInicial = $request->input('dt_inicial');
-        $dataFinal = $request->input('dt_final');
-        $categoriaId = $request->input('categoria');
-
-        $data = app(FinanceiroPorCategoriaService::class)->execute($dataInicial, $dataFinal, $categoriaId,
-            $request->input('movimentacao') ?: 'categoria');
-
+        $data = app(FinanceiroPorCategoriaService::class)->execute(
+            $request->input('dt_inicial'), $request->input('dt_final'), $request->input('categoria')
+        );
         return view('regiao.relatorios.financeiro-por-categotia', $data);
+    }
+
+    public function investimentoClerigo(Request $request)
+    {
+        // Links anteriores com datas continuam abrindo o periodo mensal correspondente.
+        foreach (['mes_inicial' => 'dt_inicial', 'mes_final' => 'dt_final'] as $mes => $data) {
+            if (!$request->has($mes) && $request->filled($data)) {
+                $valor = $request->input($data);
+                $request->merge([$mes => is_string($valor) ? substr($valor, 0, 7) : $valor]);
+            }
+        }
+        if ($request->hasAny(['mes_inicial', 'mes_final'])) {
+            $request->validate([
+                'mes_inicial' => ['required', 'date_format:Y-m'],
+                'mes_final' => ['required', 'date_format:Y-m', 'after_or_equal:mes_inicial'],
+            ]);
+        }
+        $dataInicial = $request->input('mes_inicial');
+        $dataFinal = $request->input('mes_final');
+        $data = app(\App\Services\ServiceRegiaoRelatorios\InvestimentoClerigoService::class)->execute($dataInicial, $dataFinal);
+        return view('regiao.relatorios.investimento-clerigo', $data);
     }
 }

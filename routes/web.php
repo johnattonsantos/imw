@@ -450,6 +450,9 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/variacaofinanceira/pdf', [RegiaoRelatorioController::class, 'variacaofinanceiraPdf'])->name('relatorio.variacaofinanceira-pdf')->middleware(['seguranca:regiao-menu-relatorio'])->middleware('seguranca:regiao-menu-relatorio-financeiro');
 
             Route::get('/financeiro-por-categoria', [RegiaoRelatorioController::class, 'financeiroPorCategoria'])->name('relatorio.financeiroPorCategoria')->middleware(['seguranca:regiao-menu-relatorio'])->middleware('seguranca:regiao-menu-relatorio-financeiro');
+            Route::get('/investimento-clerigo', [RegiaoRelatorioController::class, 'investimentoClerigo'])
+                ->name('relatorio.investimentoClerigo')
+                ->middleware(['seguranca:regiao-menu-relatorio', 'seguranca:regiao-menu-relatorio-financeiro', 'seguranca:financeiro-por-categoria']);
 
             //Membresia DEV
             Route::get('/mapao', [RegiaoRelatorioController::class, 'mapao'])->name('relatorio.mapao')->middleware(['seguranca:regiao-mapao']);
