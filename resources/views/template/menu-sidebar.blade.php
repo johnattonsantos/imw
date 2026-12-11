@@ -868,6 +868,9 @@
                                  <a href="{{ route('regiao.relatorio.financeiroPorCategoria') }}">{{ __('Financeiro por Categoria') }}</a>
 
                          </li>
+                         <li {!! Request::is('regiao/relatorio/investimento-clerigo') ? 'class="active"' : '' !!}>
+                             <a href="{{ route('regiao.relatorio.investimentoClerigo') }}">{{ __('Investimento de Clérigo') }}</a>
+                         </li>
                          @endif
                         @if (auth()->check() && auth()->user()->hasPerfilRegra('regiao-menu-relatorio-financeiro'))
                          <li {!! Request::is('regiao/relatorio/cota-orcamentaria') ? 'class="active"' : '' !!}>
