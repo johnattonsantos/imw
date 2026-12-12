@@ -1,4 +1,8 @@
 <style>
+    .despesas-clerigos-relatorio table thead th {
+        text-align: center !important;
+        vertical-align: middle;
+    }
     .despesas-clerigos-relatorio th.col-conta {
         min-width: 140px;
         width: 160px;
@@ -15,12 +19,6 @@
     <div class="statbox widget box box-shadow">
         <div class="widget-content widget-content-area">
             <h4>{{ $titulo }}</h4>
-            <p class="small text-muted">
-                Somente saídas consolidadas (conciliado = 1) das contas 53, 54, 65, 66 e 121,
-                pela data de movimento, considerando os meses completos selecionados.
-                Média mensal = Total / {{ $despesasClerigos['meses'] }} mês(es), incluindo meses sem pagamento.
-                Sem clérigo vinculado ao lançamento, o nome será “Não especificado”.
-            </p>
             @if ($despesasClerigos['contas_nao_cadastradas'])
                 <div class="alert alert-warning" role="alert">
                     IDs não encontrados no plano de contas: {{ implode(', ', $despesasClerigos['contas_nao_cadastradas']) }}.

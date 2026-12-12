@@ -581,6 +581,13 @@ class RegiaoRelatorioController extends Controller
 
     public function investimentoClerigo(Request $request)
     {
+        // O seletor exibe MM/AAAA; a consulta continua recebendo o mes canonico AAAA-MM.
+        foreach (['mes_inicial', 'mes_final'] as $campo) {
+            $valor = $request->input($campo);
+            if (is_string($valor) && preg_match('~^(0[1-9]|1[0-2])/([0-9]{4})$~', trim($valor), $partes)) {
+                $request->merge([$campo => $partes[2].'-'.$partes[1]]);
+            }
+        }
         // Links anteriores com datas continuam abrindo o periodo mensal correspondente.
         foreach (['mes_inicial' => 'dt_inicial', 'mes_final' => 'dt_final'] as $mes => $data) {
             if (!$request->has($mes) && $request->filled($data)) {
