@@ -1,10 +1,4 @@
--- Atualizado em 09/12/2026: regras somente nos menus (4 regras).
--- Backup antes. DBeaver: Alt+X na mesma conexao, PARAR em erros.
--- Em erro apos START TRANSACTION: ROLLBACK na mesma conexao.
--- Concede os menus ao Juridico e aos Administradores Regionais existentes.
--- Nao vincula usuarios. Publicar tambem os arquivos PHP/Blade atualizados.
--- Remove permissoes fora dos menus SOMENTE do perfil dedicado Juridico.
--- As regras antigas de botoes nao sao excluidas globalmente.
+
 DROP TEMPORARY TABLE IF EXISTS imw_juridico_regras;
 CREATE TEMPORARY TABLE imw_juridico_regras (nome VARCHAR(100) PRIMARY KEY) ENGINE=InnoDB;
 INSERT INTO imw_juridico_regras VALUES

@@ -2,10 +2,8 @@
 
 namespace App\Services\ServiceRegiaoRelatorios;
 
-use App\Models\InstituicoesInstituicao;
 use App\Traits\Identifiable;
 use App\Traits\FinanceiroPorCategoria;
-use Carbon\Carbon;
 
 class FinanceiroPorCategoriaService
 {
@@ -14,19 +12,17 @@ class FinanceiroPorCategoriaService
 
     public function execute($dataInicial, $dataFinal, $categoriaId)
     {
+        $data = ['titulo' => '', 'categorias' => FinanceiroPorCategoria::categorias()];
+        if (!$dataInicial || !$dataFinal || !$categoriaId) {
+            return $data;
+        }
         $regiao = Identifiable::fetchtSessionRegiao();
+        $categoria = FinanceiroPorCategoria::categoria($categoriaId);
+        abort_unless($categoria, 422, 'Categoria inválida.');
         $dataInicialFormatada = formatDate($dataInicial);
         $dataFinalFormatada = formatDate($dataFinal);
-        $categoria = FinanceiroPorCategoria::categoria($categoriaId);
-        if(isset($dataFinal)) {
-            $data =  [
-                'dados' => FinanceiroPorCategoria::fetch($dataInicial, $dataFinal, $regiao, $categoriaId),
-                'titulo' => "Relatório Financeiro da Categoria $categoria->nome no período $dataInicialFormatada à $dataFinalFormatada"
-            ];
-        }else{
-            $data['titulo'] = "";
-        }
-        $data['categorias'] = FinanceiroPorCategoria::categorias();
-        return $data ;
-    }        
+        $data['titulo'] = "Relatório Financeiro da Categoria $categoria->nome no período $dataInicialFormatada à $dataFinalFormatada";
+        $data['dados'] = FinanceiroPorCategoria::fetch($dataInicial, $dataFinal, $regiao, $categoriaId);
+        return $data;
+    }
 }
