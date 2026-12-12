@@ -885,7 +885,7 @@
 
                          </li>
                          <li {!! Request::is('regiao/relatorio/investimento-clerigo') ? 'class="active"' : '' !!}>
-                             <a href="{{ route('regiao.relatorio.investimentoClerigo') }}">{{ __('Investimento de Clérigo') }}</a>
+                             <a href="{{ route('regiao.relatorio.investimentoClerigo') }}">{{ __('Investimentos em clérigos') }}</a>
                          </li>
                          @endif
                         @if (auth()->check() && auth()->user()->hasPerfilRegra('regiao-menu-relatorio-financeiro'))

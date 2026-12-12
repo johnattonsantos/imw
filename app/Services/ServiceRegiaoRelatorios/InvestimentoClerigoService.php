@@ -9,7 +9,7 @@ class InvestimentoClerigoService
 {
     public function execute(?string $mesInicial, ?string $mesFinal): array
     {
-        $data = ['titulo' => 'Investimento de Clérigo', 'despesasClerigos' => null];
+        $data = ['titulo' => 'Investimentos em clérigos', 'despesasClerigos' => null];
         if (!$mesInicial || !$mesFinal) {
             return $data;
         }
