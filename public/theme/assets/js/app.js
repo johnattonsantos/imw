@@ -140,6 +140,8 @@ var App = function() {
 
     var inBuiltfunctionality = {
         mainCatActivateScroll: function() {
+            var menu = document.querySelector('.menu-categories');
+            if (!menu || menu.getAttribute('data-native-scroll') === 'true') return;
             const ps = new PerfectScrollbar('.menu-categories', {
                 wheelSpeed:.5,
                 swipeEasing:!0,
@@ -148,6 +150,8 @@ var App = function() {
             });
         },
         preventScrollBody: function() {
+            var menu = document.querySelector('#sidebar .menu-categories');
+            if (menu && menu.getAttribute('data-native-scroll') === 'true') return;
             $('#sidebar').bind('mousewheel DOMMouseScroll', function(e) {
                 var scrollTo = null;
 

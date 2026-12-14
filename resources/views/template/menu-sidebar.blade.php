@@ -64,8 +64,39 @@
          }
      }
 
-     /* Menu com barra sempre visível quando houver overflow */
-     #sidebar ul.menu-categories {
+     .sidebar-wrapper.sidebar-theme {
+         top: 0;
+         bottom: 0;
+         height: 100vh;
+         height: 100dvh;
+         overflow: hidden;
+         touch-action: pan-y;
+     }
+
+     #sidebar {
+         display: flex;
+         flex-direction: column;
+         height: 100% !important;
+         min-height: 0;
+         overflow: hidden;
+     }
+
+     #sidebar > .theme-brand {
+         flex: 0 0 auto;
+     }
+
+     /* So a lista rola; o ultimo item permanece acima do rodape e da area segura. */
+     #sidebar ul.menu-categories,
+     #sidebar ul.menu-categories.ps {
+         flex: 1 1 0;
+         min-height: 0;
+         height: auto !important;
+         margin: 0;
+         padding: 20px 0 64px;
+         padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+         scroll-padding-bottom: 64px;
+         overscroll-behavior-y: contain;
+         overflow-x: hidden !important;
          overflow-y: auto !important;
          scrollbar-width: thin;
          scrollbar-color: #8a8fa8 rgba(255, 255, 255, 0.06);
@@ -108,7 +139,7 @@
          </ul>
          <div class="shadow-bottom"></div>
 
-         <ul class="list-unstyled menu-categories" id="accordionExample">
+         <ul class="list-unstyled menu-categories" id="accordionExample" data-native-scroll="true">
              <li class="menu text-center mb-2">
 
                  <div class="user-photo mb-2" style="text-align: center; ">
