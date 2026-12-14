@@ -19,6 +19,100 @@ class RegiaoEbdRelatorioController extends Controller
 {
     use Identifiable;
 
+    public function listaSuperintendentes(Request $request)
+    {
+        return $this->listaContatos($request, 'superintendentes');
+    }
+
+    public function listaProfessores(Request $request)
+    {
+        return $this->listaContatos($request, 'professores');
+    }
+
+    private function listaContatos(Request $request, string $tipo)
+    {
+        $request->validate([
+            'distrito_id' => ['nullable', 'integer', 'min:1'],
+            'igreja_id' => ['nullable', 'integer', 'min:1'],
+            'ativo' => ['nullable', 'in:0,1'],
+            'buscar' => ['nullable', 'in:1'],
+        ]);
+        $filters = $request->only(['distrito_id', 'igreja_id', 'ativo']);
+        $filters['ativo'] = $request->has('ativo') ? (string) $request->query('ativo') : '1';
+        $data = $this->resolveRegionalFilters($filters);
+        abort_if(!empty($filters['distrito_id']) && $data['selectedDistritoId'] === null, 403);
+        abort_if(!empty($filters['igreja_id']) && $data['selectedIgrejaId'] === null, 403);
+        $data['igrejas'] = InstituicoesInstituicao::query()
+            ->whereIn('instituicao_pai_id', $data['distritosIds'])
+            ->where('tipo_instituicao_id', InstituicoesTipoInstituicao::IGREJA_LOCAL)
+            ->where('ativo', 1)->whereNull('data_encerramento')->orderBy('nome')
+            ->get(['id', 'nome', 'instituicao_pai_id']);
+        $pessoas = null;
+        if ($request->query('buscar') === '1') {
+            $ids = $data['igrejas']->whereIn('id', $data['allowedIgrejasIds'])->pluck('id');
+            $tabela = $tipo === 'superintendentes' ? 'ebd_liderancas' : 'ebd_professores';
+            $pessoas = \App\Models\MembresiaMembro::query()
+                ->with(['contato', 'igreja.instituicaoPai'])
+                ->whereIn('igreja_id', $ids)
+                // EXISTS evita repetir uma pessoa com mais de um cadastro de EBD.
+                ->whereExists(function ($query) use ($tabela, $tipo, $filters) {
+                    $query->selectRaw('1')->from($tabela.' as cadastro')
+                        ->whereColumn('cadastro.membro_id', 'membresia_membros.id');
+                    if ($tipo === 'superintendentes') {
+                        $query->where('cadastro.cargo', 'superintendente');
+                    }
+                    if ($filters['ativo'] !== '') {
+                        $query->where('cadastro.ativo', (int) $filters['ativo']);
+                    }
+                })
+                ->orderBy('nome')->get(['id', 'nome', 'igreja_id']);
+        }
+        return view('regiao.relatorios.ebd.lista-contatos', array_merge($data, [
+            'filters' => $filters, 'pessoas' => $pessoas,
+            'titulo' => $tipo === 'superintendentes' ? 'Contato superintendentes' : 'Contato professores',
+            'regiao' => Identifiable::fetchtSessionRegiao(),
+        ]));
+    }
+
+    public function quantitativo(Request $request, \App\Services\EbdQuantitativoRegionalService $service)
+    {
+        $request->validate([
+            'distrito_id' => ['nullable', 'integer', 'min:1'],
+            'igreja_id' => ['nullable', 'integer', 'min:1'],
+            'data_inicio' => ['nullable', 'required_with:buscar', 'date_format:Y-m-d'],
+            'data_fim' => ['nullable', 'required_with:buscar', 'date_format:Y-m-d', 'after_or_equal:data_inicio'],
+            'buscar' => ['nullable', 'in:1'],
+        ]);
+        $filters = $request->only(['distrito_id', 'igreja_id', 'data_inicio', 'data_fim']);
+        $filters['data_inicio'] = $filters['data_inicio'] ?? now()->startOfMonth()->toDateString();
+        $filters['data_fim'] = $filters['data_fim'] ?? now()->toDateString();
+        $data = $this->resolveRegionalFilters($filters);
+        // Nunca ampliar silenciosamente a busca ao receber uma instituicao de outra regiao.
+        abort_if(!empty($filters['distrito_id']) && $data['selectedDistritoId'] === null, 403);
+        abort_if(!empty($filters['igreja_id']) && $data['selectedIgrejaId'] === null, 403);
+        $data['igrejas'] = InstituicoesInstituicao::query()
+            ->whereIn('instituicao_pai_id', $data['distritosIds'])
+            ->where('tipo_instituicao_id', InstituicoesTipoInstituicao::IGREJA_LOCAL)
+            ->where('ativo', 1)->whereNull('data_encerramento')->orderBy('nome')
+            ->get(['id', 'nome', 'instituicao_pai_id']);
+        $resultado = null;
+        if ($request->query('buscar') === '1') {
+            $igrejas = InstituicoesInstituicao::query()
+                ->join('instituicoes_instituicoes as distrito', 'distrito.id', '=', 'instituicoes_instituicoes.instituicao_pai_id')
+                ->whereIn('instituicoes_instituicoes.id', $data['allowedIgrejasIds'])
+                ->where('instituicoes_instituicoes.ativo', 1)
+                ->orderBy('distrito.nome')->orderBy('instituicoes_instituicoes.nome')
+                ->get(['instituicoes_instituicoes.id', 'instituicoes_instituicoes.nome',
+                    'instituicoes_instituicoes.instituicao_pai_id', 'distrito.nome as distrito_nome']);
+            $resultado = $service->gerar($igrejas, $filters['data_inicio'], $filters['data_fim']);
+        }
+        return view('regiao.relatorios.ebd.quantitativo', array_merge($data, [
+            'filters' => $filters, 'resultado' => $resultado,
+            'colunas' => $service::COLUNAS,
+            'regiao' => Identifiable::fetchtSessionRegiao(),
+        ]));
+    }
+
     public function dashboard(Request $request)
     {
         $filters = [

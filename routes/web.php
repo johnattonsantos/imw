@@ -425,6 +425,9 @@ Route::middleware(['auth'])->group(function () {
                 ->middleware(['seguranca:regiao-menu-relatorio', 'seguranca:regiao-menu-relatorio-financeiro']);
             Route::get('/ebd/dashboard', [RegiaoEbdRelatorioController::class, 'dashboard'])->name('relatorio.ebd.dashboard')->middleware(['seguranca:regiao-ebd-dashboard']);
             Route::get('/ebd/estatisticas', [RegiaoEbdRelatorioController::class, 'estatisticas'])->name('relatorio.ebd.estatisticas')->middleware(['seguranca:regiao-ebd-estatisticas']);
+            Route::get('/ebd/quantitativo', [RegiaoEbdRelatorioController::class, 'quantitativo'])->name('relatorio.ebd.quantitativo')->middleware(['seguranca:regiao-ebd-quantitativo']);
+            Route::get('/ebd/lista-superintendentes', [RegiaoEbdRelatorioController::class, 'listaSuperintendentes'])->name('relatorio.ebd.lista-superintendentes')->middleware(['seguranca:regiao-ebd-lista-superintendentes']);
+            Route::get('/ebd/lista-professores', [RegiaoEbdRelatorioController::class, 'listaProfessores'])->name('relatorio.ebd.lista-professores')->middleware(['seguranca:regiao-ebd-lista-professores']);
             Route::get('/ebd/alunos', [RegiaoEbdRelatorioController::class, 'alunos'])->name('relatorio.ebd.alunos')->middleware(['seguranca:regiao-ebd-alunos']);
             Route::get('/ebd/professores', [RegiaoEbdRelatorioController::class, 'professores'])->name('relatorio.ebd.professores')->middleware(['seguranca:regiao-ebd-professores']);
             Route::get('/ebd/liderancas', [RegiaoEbdRelatorioController::class, 'liderancas'])->name('relatorio.ebd.liderancas')->middleware(['seguranca:regiao-ebd-liderancas']);

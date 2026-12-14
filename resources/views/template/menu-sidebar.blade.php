@@ -929,11 +929,26 @@
                         </x-regional-report-group>
 
                         <x-regional-report-group id="relatorios-regionais-ebd" title="EBD">
+                        @if (auth()->check() && auth()->user()->hasPerfilRegra('regiao-ebd-lista-superintendentes'))
+                        <li {!! Request::is('regiao/relatorio/ebd/lista-superintendentes') ? 'class="active"' : '' !!}>
+                            <a href="{{ route('regiao.relatorio.ebd.lista-superintendentes') }}">Contato superintendentes</a>
+                        </li>
+                        @endif
+                        @if (auth()->check() && auth()->user()->hasPerfilRegra('regiao-ebd-lista-professores'))
+                        <li {!! Request::is('regiao/relatorio/ebd/lista-professores') ? 'class="active"' : '' !!}>
+                            <a href="{{ route('regiao.relatorio.ebd.lista-professores') }}">Contato professores</a>
+                        </li>
+                        @endif
                         @if (auth()->check() && auth()->user()->hasPerfilRegra('regiao-ebd-dashboard'))
                         <li {!! Request::is('regiao/relatorio/ebd/dashboard') ? 'class="active"' : '' !!}>
 
                                 <a href="{{ route('regiao.relatorio.ebd.dashboard') }}">{{ __('Dashboard') }}</a>
 
+                        </li>
+                        @endif
+                        @if (auth()->check() && auth()->user()->hasPerfilRegra('regiao-ebd-quantitativo'))
+                        <li {!! Request::is('regiao/relatorio/ebd/quantitativo') ? 'class="active"' : '' !!}>
+                            <a href="{{ route('regiao.relatorio.ebd.quantitativo') }}">Quantitativo EBD</a>
                         </li>
                         @endif
                         @if (auth()->check() && auth()->user()->hasPerfilRegra('regiao-ebd-estatisticas'))
