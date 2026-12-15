@@ -1,14 +1,4 @@
--- MariaDB/MySQL: relatorios regionais de EBD.
--- Quantitativo EBD, Contato superintendentes e Contato professores.
--- Execute como script completo no DBeaver, na base de producao correta.
--- Nao cria tabelas, nao apaga cadastros e nao vincula usuarios automaticamente.
--- Pode ser executado novamente; cada etapa possui sua propria transacao.
 
-
--- ETAPA: ebd_quantitativo_administrador_regiao.sql
-
--- MariaDB/MySQL: acesso aos relatorios de estatisticas e quantitativo de EBD.
--- Somente Administrador Regiao de nivel regional. Pode executar novamente.
 START TRANSACTION;
 
 INSERT INTO regras (nome, created_at, updated_at, deleted_at)

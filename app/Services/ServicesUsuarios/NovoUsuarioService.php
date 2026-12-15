@@ -9,6 +9,11 @@ class NovoUsuarioService
 
     public function execute()
     {
+        $instituicao = \App\Models\InstituicoesInstituicao::with('tipoInstituicao')
+            ->find(data_get(session('session_perfil'), 'instituicao_id'));
+        if (($instituicao->tipoInstituicao->nome ?? null) === \App\Models\InstituicoesTipoInstituicao::SREC_NOME) {
+            return Perfil::where('nome', 'Administrador')->orderBy('id')->get();
+        }
         // Obtém o perfil_id da sessão
         $perfilID = session('session_perfil')->perfil_id;
         

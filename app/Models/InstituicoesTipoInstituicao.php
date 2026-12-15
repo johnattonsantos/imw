@@ -22,6 +22,7 @@ class InstituicoesTipoInstituicao extends Model implements Auditable
     const CONTABILIDADE = 11;
     const CONGREGACAO = 13;
     const ESTATISTICA = 14;
+    const SREC_NOME = 'SREC - Secretaria Regional de Educação Cristã';
 
     protected $table = 'instituicoes_tiposinstituicao';
 

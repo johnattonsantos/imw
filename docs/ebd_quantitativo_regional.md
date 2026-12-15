@@ -1,5 +1,9 @@
 # Quantitativo Regional de EBD
 
+> Atualizacao de 15/12/2026: SREC passa a ser uma instituicao com perfil generico
+> Administrador. As referencias abaixo ao perfil antigo sao historicas.
+> Aplicar a correcao descrita em `docs/srec_instituicao_acesso_ebd.md`.
+
 - Menu: Relatorios Regionais > EBD > Quantitativo EBD.
 - URL: `/regiao/relatorio/ebd/quantitativo`.
 - Permissao especifica do relatorio: `regiao-ebd-quantitativo`.
