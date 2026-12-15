@@ -108,6 +108,10 @@ class User extends Authenticatable implements Auditable
 
     public function hasPerfilRegra($regraNome)
     {
+        $acessoSrec = \App\Support\AcessoSrec::permite($this, $regraNome);
+        if ($acessoSrec !== null) {
+            return $acessoSrec;
+        }
         $sessionId = session()->get('session_perfil')->instituicao_id;
         $perfilId = session()->get('session_perfil')->perfil_id;
 
