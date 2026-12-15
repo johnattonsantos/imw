@@ -1,5 +1,9 @@
 # Listas Regionais de EBD com Contatos
 
+> Atualizacao de 15/12/2026: o acesso da SREC passa a ser do Administrador da
+> instituicao SREC, nao de um perfil chamado SREC. Consultar a correcao em
+> `docs/srec_instituicao_acesso_ebd.md` apos as etapas historicas abaixo.
+
 Menu: Relatorios Regionais > EBD.
 
 | Relatorio | URL | Permissao |

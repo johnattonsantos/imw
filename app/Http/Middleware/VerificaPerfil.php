@@ -18,6 +18,9 @@ class VerificaPerfil
      */
     public function handle(Request $request, Closure $next)
     {
+        if (in_array(data_get(session('session_perfil'), 'perfil_nome'), ['SREC', 'SREC - Secretário Regional de Educação Cristã'], true)) {
+            session()->forget('session_perfil');
+        }
         // Verifica se a session 'perfil' não existe
         if (!session()->has('session_perfil')) {
             $user = auth()->user();

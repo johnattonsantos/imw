@@ -45,6 +45,10 @@ class SessionInstituicoesDto
                 return 'igrejaLocal';
                 
             default:
+                if (InstituicoesTipoInstituicao::whereKey($tipoInstituicao)
+                    ->where('nome', InstituicoesTipoInstituicao::SREC_NOME)->exists()) {
+                    return 'secretaria';
+                }
                 throw new TipoInstituicaoNotFoundException('Tipo de instituição inexistente');
         }   
     }
