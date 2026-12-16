@@ -106,6 +106,16 @@ class User extends Authenticatable implements Auditable
             ->exists();
     }
 
+    public function podeVerMembrosInativados(): bool
+    {
+        $perfil = session('session_perfil');
+        return $perfil && $this->perfis()
+            ->where('perfil_user.perfil_id', data_get($perfil, 'perfil_id'))
+            ->where('perfil_user.instituicao_id', data_get($perfil, 'instituicao_id'))
+            ->where('perfils.nome', 'Administrador do Sistema')
+            ->where('perfils.nivel', 'S')->exists();
+    }
+
     public function hasPerfilRegra($regraNome)
     {
         $acessoSrec = \App\Support\AcessoSrec::permite($this, $regraNome);

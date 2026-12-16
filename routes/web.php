@@ -100,6 +100,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/postPerfil', [HomeController::class, 'postPerfil'])->withoutMiddleware([VerificaPerfil::class])->name('postPerfil');
 
         Route::prefix('admin')->name('admin.')->group(function () {
+            Route::get('/relatorios/membros-inativados', [\App\Http\Controllers\Admin\MembrosInativadosController::class, 'index'])
+                ->name('relatorios.membros-inativados')
+                ->middleware(\App\Http\Middleware\SomenteAdministradorSistema::class);
             Route::get('/', [AdminController::class, 'index'])->name('index')->middleware(['seguranca:admin-index']);
             Route::get('/pesquisar-membro', [AdminController::class, 'pesquisarMembro'])->name('pesquisar-membro')->middleware(['seguranca:admin-index']);
             Route::get('/novo', [AdminController::class, 'novo'])->name('novo')->middleware(['seguranca:usuarios-cadastrar']);
