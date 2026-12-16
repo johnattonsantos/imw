@@ -193,9 +193,6 @@
                      </a>
                  </li>
              @endif
-<<<<<<< HEAD
-              @if (auth()->check() && (auth()->user()->hasPerfilRegra('comunicacao') || auth()->user()->hasPerfilRegra('comunicacao-chat-pastores')))
-=======
              @if (auth()->check() && auth()->user()->podeVerMembrosInativados())
                  <li class="menu {{ Request::is('admin/relatorios/membros-inativados') ? 'active' : '' }}">
                      <a href="{{ route('admin.relatorios.membros-inativados') }}" class="dropdown-toggle">
@@ -213,8 +210,7 @@
                      </a>
                  </li>
              @endif
-              @if (auth()->check() && auth()->user()->hasPerfilRegra('comunicacao'))
->>>>>>> melhorias
+              @if (auth()->check() && (auth()->user()->hasPerfilRegra('comunicacao') || auth()->user()->hasPerfilRegra('comunicacao-chat-pastores')))
                   <li class="menu {{ Request::is('comunicacao*') ? 'active' : '' }}">
                      <a href="#comunicacao-menu" data-toggle="collapse" aria-expanded="{{ Request::is('comunicacao*') ? 'true' : 'false' }}" class="dropdown-toggle">
                          <div class="">
