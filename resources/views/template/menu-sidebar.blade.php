@@ -871,6 +871,9 @@
                      <ul class="collapse submenu list-unstyled {{ Request::is('regiao/relatorio/*') ? 'collapse show' : '' }}" id="financeiro-regiao"
                          data-parent="#financeiro-regiao">
 
+                        @if (\App\Support\AcessoSrec::ativo())
+                            @include('template.partials.menu-relatorios-srec')
+                        @else
                         <x-regional-report-group id="relatorios-regionais-financeiro" title="Financeiro">
                         @if (auth()->check() && auth()->user()->hasPerfilRegra('regiao-relatorio-lancamento-das-igrejas'))
                          <li {!! Request::is('regiao/relatorio/irrf') ? 'class="active"' : '' !!}>
@@ -1261,6 +1264,7 @@
                             @endif
                         @endif
                         </x-regional-report-group>
+                        @endif
                         @if (auth()->check() && auth()->user()->podeVerGestaoAcessos())
                             <li {!! Request::is('regiao/relatorio/gestao-acessos') ? 'class="active"' : '' !!}>
                                 <a href="{{ route('regiao.relatorio.gestao-acessos') }}">{{ __('Histórico de Acessos') }}</a>
