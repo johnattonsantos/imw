@@ -9,9 +9,20 @@ O usuario seleciona a instituicao SREC da sua regiao com o perfil generico
 **Administrador**, ja existente. O sistema considera o tipo da instituicao e o
 vinculo real do usuario para disponibilizar, em Relatorios Regionais > EBD:
 
-- Quantitativo EBD.
-- Contato superintendentes.
-- Contato professores.
+- Membros por Ministerio (incluindo PDF).
+- EBD: somente Quantitativo EBD, Contato superintendentes e Contato professores.
+- GCEU: estatisticas, lista de GCEUs, cartas pastorais, funcoes e aniversariantes.
+
+O menu regional da SREC exibe somente essas tres areas. Os demais relatorios
+regionais ficam ocultos e bloqueados tambem por URL, inclusive rotas que no
+modelo antigo dependiam somente da permissao ampla do menu regional. Nenhuma
+permissao de cadastro/edicao e acrescentada por esta liberacao de relatorios.
+Os perfis regionais normais continuam com seus menus e permissoes anteriores.
+Esta ampliacao do acesso institucional e feita no codigo e nao exige SQL novo.
+
+Filtros de distrito e cartas pastorais sao limitados a regiao da pasta. Eventos
+de agenda EBD sem turma nao possuem instituicao identificavel e, para a SREC,
+nao entram na consulta nem no contador do dashboard.
 
 As regras especificas sao adicionais ao perfil comum. Nao sao gravadas no perfil
 Administrador global: isso liberaria indevidamente os administradores de igrejas.
