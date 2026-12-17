@@ -149,7 +149,7 @@ class RegiaoEbdRelatorioController extends Controller
             'totalAgendas' => EbdAgenda::where(function ($query) use ($scopeMembro, $allowedIgrejasIds) {
                 $query->whereNull('turma_id')
                     ->orWhereHas('turma.classe', fn ($q) => $q->whereIn('igreja_id', $allowedIgrejasIds));
-            })->count(),
+            })->when(\App\Support\AcessoSrec::ativo(), fn ($query) => $query->whereNotNull('turma_id'))->count(),
         ]);
     }
 
@@ -700,6 +700,7 @@ class RegiaoEbdRelatorioController extends Controller
 
         $agendas = EbdAgenda::query()
             ->with(['turma.classe', 'turma.professor.membro.distrito', 'turma.professor.membro.igreja'])
+            ->when(\App\Support\AcessoSrec::ativo(), fn ($query) => $query->whereNotNull('turma_id'))
             ->where(function ($query) use ($scopeMembro, $allowedIgrejasIds) {
                 $query->whereNull('turma_id')
                     ->orWhereHas('turma.classe', fn ($q) => $q->whereIn('igreja_id', $allowedIgrejasIds));

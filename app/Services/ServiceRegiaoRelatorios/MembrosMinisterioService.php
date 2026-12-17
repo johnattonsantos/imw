@@ -20,6 +20,12 @@ class MembrosMinisterioService
         $tipo ??= 'M'; 
 
         $regiao = Identifiable::fetchtSessionRegiao();
+        if (\App\Support\AcessoSrec::ativo()) {
+            $distritoId = $distritoId ?: 'all';
+            abort_unless($distritoId === 'all' || InstituicoesInstituicao::query()->whereKey($distritoId)
+                ->where('tipo_instituicao_id', \App\Models\InstituicoesTipoInstituicao::DISTRITO)
+                ->where('instituicao_pai_id', $regiao->id)->exists(), 403, 'Distrito fora da região da SREC.');
+        }
 
         return [
             'lancamentos' => MembrosMinisterioUtils::fetch($dataInicial, $dataFinal, $tipo, $distritoId, $regiao->id),
