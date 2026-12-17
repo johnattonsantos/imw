@@ -11,14 +11,37 @@ libera a consulta. Nao depende da permissao generica `admin-index`.
 
 1. Selecionar o perfil Administrador do Sistema.
 2. Acessar a URL diretamente.
-3. Informar data inicial e final e clicar em Buscar.
+3. Selecionar Todas as regioes ou uma regiao especifica.
+4. Informar data inicial e final e clicar em Buscar.
 
 O periodo inicial sugerido e 01/11/2025 a 31/10/2026. As duas datas sao inclusivas.
 Nao ha totalizacao antes de clicar em Buscar. Periodos invertidos sao rejeitados.
 O resultado apresenta somente detalhamento por igreja, com colunas Regiao,
 Distrito, Igreja e Membros inativados, total geral no rodape, pesquisa,
-ordenacao, paginacao e exportacao Excel/PDF. Os rodapes recalculam o total da
-pesquisa de cada tabela; o total do periodo acima das tabelas permanece inalterado.
+ordenacao, paginacao e exportacao Excel/PDF. O filtro de regiao usa o ID historico
+no servidor, nao uma pesquisa textual pelo nome ou pelo numero da regiao.
+O total exibido acima da tabela e o rodape sempre mostram a mesma soma, de todas
+as paginas do recorte e da pesquisa adicional aplicada. Um aviso identifica quando
+ha pesquisa adicional. A pesquisa e literal, sem separar palavras, para evitar
+que `6 Regiao` encontre outra regiao apenas porque alguma coluna contem `6`.
+
+O botao **Exportar Excel (.xlsx)** gera o arquivo no servidor (Maatwebsite Excel),
+sem depender de JSZip ou de extensao Excel do DataTables no navegador. Inclui o
+periodo, regiao, pesquisa adicional, todas as linhas correspondentes e total final
+numerico. A mesma URL recebe `formato=excel` e passa pela mesma autorizacao de
+Administrador do Sistema. O PDF continua disponivel na tabela.
+Nao e necessario SQL nem alterar permissoes para estes ajustes.
+
+## Totais e Conferencia
+
+Nas versoes anteriores, o topo mostrava o total do periodo sem pesquisa e o
+rodape mostrava o total da pesquisa livre. Portanto, numeros diferentes nesses
+dois locais nao representavam necessariamente erro de soma.
+
+O criterio historico abaixo nao foi alterado ao adicionar o filtro regional.
+Uma diferenca entre totais de dias/versoes diferentes exige comparar os periodos,
+filtros, consultas e dados da base no momento de cada execucao. Nao e possivel
+reconstruir um total anterior apenas a partir de uma captura de tela atual.
 
 ## Criterio
 

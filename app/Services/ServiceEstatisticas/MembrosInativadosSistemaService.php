@@ -8,7 +8,7 @@ use Carbon\Carbon;
 
 class MembrosInativadosSistemaService
 {
-    public function execute(string $inicio, string $fim): array
+    public function execute(string $inicio, string $fim, ?int $regiaoId = null): array
     {
         // Contar a baixa historica, nao o status atual ou o ultimo rol do membro.
         $igrejas = MovimentacoesMembros::base()
@@ -27,6 +27,7 @@ class MembrosInativadosSistemaService
             ->leftJoin('membresia_situacoes as situacao', 'situacao.id', '=', 'mr.modo_exclusao_id')
             ->where('mr.dt_exclusao', '>=', $inicio)
             ->where('mr.dt_exclusao', '<', Carbon::parse($fim)->addDay()->toDateString())
+            ->when($regiaoId !== null, fn ($query) => $query->where('mr.regiao_id', $regiaoId))
             ->where(function ($query) {
                 // Mudanca interna entre sede/congregacao nao e inativacao da igreja.
                 $query->whereNull('situacao.tipo')->orWhere('situacao.tipo', '<>', 'T');
