@@ -304,6 +304,8 @@ Route::middleware(['auth'])->group(function () {
 
         /* Por enquanto somente visualiações */
         Route::prefix('financeiro')->name('financeiro.')->group(function () {
+            Route::get('/relatorio/movimentacoes-srec', [\App\Http\Controllers\MovimentacoesSrecController::class, 'index'])
+                ->name('relatorio-movimentacoes-srec')->middleware(\App\Http\Middleware\AcessoFinanceiroSrec::class);
             Route::get('/movimento-caixa', [FinanceiroController::class, 'movimentocaixa'])->name('movimento.caixa')->middleware(['seguranca:financeiro-movimentocaixa-index']);
             Route::get('/consolidar-caixa', [FinanceiroController::class, 'consolidarcaixa'])->name('consolidar.caixa')->middleware(['seguranca:financeiro-consolidarcaixa']);
             Route::post('/consolidar/store', [FinanceiroController::class, 'consolidarstore'])->name('consolidar.store')->middleware(['seguranca:financeiro-caixas']);

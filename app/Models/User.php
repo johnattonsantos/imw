@@ -106,6 +106,11 @@ class User extends Authenticatable implements Auditable
             ->exists();
     }
 
+    public function podeVerMovimentacoesSrec(): bool
+    {
+        return \App\Support\AcessoMovimentacoesSrec::contexto($this) !== null;
+    }
+
     public function podeVerMembrosInativados(): bool
     {
         $perfil = session('session_perfil');
