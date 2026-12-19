@@ -1,4 +1,16 @@
  <style>
+     #sidebar #srec-logout-button {
+         background: transparent;
+         border: 0;
+         border-radius: 0;
+         box-shadow: none;
+         text-align: left;
+     }
+     #sidebar #srec-logout-button:hover,
+     #sidebar #srec-logout-button:focus-visible {
+         background: #1a1a26;
+         color: #fff;
+     }
      #sidebar #financeiro-regiao .regional-group-toggle,
      #sidebar #financeiro-distrito .regional-group-toggle {
          display: flex;
@@ -163,6 +175,8 @@
                          <span>{{ __('Trocar Instituição / Perfil') }}</span>
                      </a>
                  </li>
+             @elseif (\App\Support\AcessoSrec::ativo())
+                 @include('template.partials.menu-srec')
              @else
              <li class="menu {{Request::is('') ? 'active' : '' }}">
                  <a href="/" aria-expanded="true" class="dropdown-toggle">
@@ -578,101 +592,7 @@
              @endif
 
 
-                 @if (auth()->check() && auth()->user()->hasPerfilRegra('menu-financeiro'))
-             <li class="menu">
-                 <a href="#financeiro" data-toggle="collapse" aria-expanded="{{Request::is('financeiro/*', 'regiao/relatorio/irrf-por-igreja') ? 'true' : 'false' }}" class="dropdown-toggle">
-                     <div class="">
-                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                             stroke-linejoin="round" class="feather feather-dollar-sign">
-                             <line x1="12" y1="1" x2="12" y2="23"></line>
-                             <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-                         </svg>
-                         <span>{{ __('Financeiro') }}</span>
-                     </div>
-                     <div>
-                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                             stroke-linejoin="round" class="feather feather-chevron-right">
-                             <polyline points="9 18 15 12 9 6"></polyline>
-                         </svg>
-                     </div>
-                 </a>
-                 <ul class="collapse submenu list-unstyled {{ Request::is('financeiro/*', 'regiao/relatorio/irrf-por-igreja') ? 'collapse show' : '' }}" id="financeiro" data-parent="#financeiro">
-                     <li {!! Request::is('financeiro/movimento-caixa') ? 'class="active"' : '' !!}>
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('financeiro-movimentocaixa-index'))
-                             <a href="{{ route('financeiro.movimento.caixa') }}">{{ __('Movimento de Caixa') }}</a>
-                         @endif
-                     </li>
-                     <li {!! Request::is('financeiro/consolidar-caixa') ? 'class="active"' : '' !!}>
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('financeiro-consolidarcaixa'))
-                             <a href="{{ route('financeiro.consolidar.caixa') }}">{{ __('Consolidação de Caixa') }}</a>
-                         @endif
-                     </li>
-                      <li {!! Request::is('financeiro/cota-orcamentaria') ? 'class="active"' : '' !!}>
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('cota-orcamentaria'))
-                             <a href="{{ route('financeiro.cota.orcamentaria') }}">{{ __('Cota Orçamentária') }}</a>
-                         @endif
-                     </li>
-                     <li {!! Request::is('financeiro/plano-conta') ? 'class="active"' : '' !!}>
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('financeiro-planoconta'))
-                             <a href="{{ route('financeiro.plano.conta') }}">{{ __('Plano Conta') }}</a>
-                         @endif
-                     </li>
-                     <li {!! Request::is('financeiro/caixas') ? 'class="active"' : '' !!}>
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('financeiro-caixas'))
-                             <a href="{{ route('financeiro.caixas') }}">{{ __('Caixas') }}</a>
-                         @endif
-                     </li>
-                     <li {!! Request::is('financeiro/fornecedor', 'financeiro/fornecedor/*') ? 'class="active"' : '' !!}>
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('fornecedores-index'))
-                             <a href="{{ route('fornecedor.index') }}">{{ __('Fornecedores') }}</a>
-                         @endif
-                     </li>
-                     <li class="submenu-fixo mt-3 mb-3">
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('menu-relatorios-financeiro'))
-                             <span>{{ __('Relatórios') }}</span>
-                         @endif
-                     </li>
-                     <li {!! Request::is('financeiro/relatorio/movimento-diario') ? 'class="active"' : '' !!}>
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('financeiro-relatorio-movimento-diario'))
-                             <a href="{{ route('financeiro.relatorio-movimento-diario') }}">{{ __('Movimento Diário') }}</a>
-                         @endif
-                     </li>
-                     @if (auth()->check() && auth()->user()->hasPerfilRegra('regiao-menu-relatorio') && auth()->user()->hasPerfilRegra('regiao-menu-relatorio-financeiro'))
-                         <li {!! Request::is('regiao/relatorio/irrf-por-igreja') ? 'class="active"' : '' !!}>
-                             <a href="{{ route('regiao.relatorio.irrf-por-igreja') }}">{{ __('IRRF por Igreja') }}</a>
-                         </li>
-                     @endif
-                     <li {!! Request::is('financeiro/relatorio/livrocaixa') ? 'class="active"' : '' !!}>
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('financeiro-relatorio-livrocaixa'))
-                             <a href="{{ route('financeiro.relatorio-livrocaixa') }}">{{ __('Livro Caixa') }}</a>
-                         @endif
-                     </li>
-                     <li {!! Request::is('financeiro/relatorio/balancete') ? 'class="active"' : '' !!}>
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('financeiro-relatorio-balancete'))
-                             <a href="{{ route('financeiro.relatorio-balancete') }}">{{ __('Balancete') }}</a>
-                         @endif
-                     </li>
-                     <li {!! Request::is('financeiro/relatorio/livrograde') ? 'class="active"' : '' !!}>
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('financeiro-relatorio-livrograde'))
-                             <a href="{{ route('financeiro.relatorio-livrograde') }}">{{ __('Livro Grade') }}</a>
-                         @endif
-                     </li>
-                     <li {!! Request::is('financeiro/relatorio/livrorazao') ? 'class="active"' : '' !!}>
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('financeiro-relatorio-livrorazao'))
-                             <a href="{{ route('financeiro.relatorio-livrorazao') }}">{{ __('Livro Razão') }}</a>
-                         @endif
-                     </li>
-                     <li {!! Request::is('financeiro/relatorio/movimento-bancario') ? 'class="active"' : '' !!}>
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('financeiro-movimento-bancario'))
-                             <a href="{{ route('financeiro.movimento-bancario') }}">{{ __('Movimento Bancário') }}</a>
-                         @endif
-                     </li>
-
-                 </ul>
-             </li>
-             @endif
+             @include('template.partials.menu-financeiro')
 
              @if (auth()->check() && auth()->user()->hasPerfilRegra('distrito-menu-relatorio'))
                  <li class="menu">
@@ -1824,123 +1744,7 @@
                  </li>
              @endif --}}
 
-             <li class="menu menu-heading">
-                 <div class="heading"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round" class="feather feather-circle">
-                         <circle cx="12" cy="12" r="10"></circle>
-                     </svg><span>{{ __('APLICAÇÃO') }}</span></div>
-             </li>
-
-             <li class="menu">
-                 <a target="_blank" href="{{ route('selecionarPerfil') }}" aria-expanded="false"
-                     class="dropdown-toggle">
-                     <div class="">
-                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                             stroke-linejoin="round" class="feather feather-map">
-                             <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
-                             <line x1="8" y1="2" x2="8" y2="18"></line>
-                             <line x1="16" y1="6" x2="16" y2="22"></line>
-                         </svg>
-                         <span>{{ __('Trocar Instituição') }}</span>
-                     </div>
-                 </a>
-             </li>
-
-             <li class="menu">
-                 <a href="#segurancaLocal" data-toggle="collapse" aria-expanded="{{ Request::is('seguranca/*', 'auditorias*') ? 'true' : 'false' }}" class="dropdown-toggle">
-                     <div class="">
-                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                             stroke-linejoin="round" class="feather feather-lock">
-                             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                         </svg>
-                         <span>{{ __('Segurança') }}</span>
-                     </div>
-                     <div>
-                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                             stroke-linejoin="round" class="feather feather-chevron-right">
-                             <polyline points="9 18 15 12 9 6"></polyline>
-                         </svg>
-                     </div>
-                 </a>
-                 <ul class="collapse submenu list-unstyled {{ Request::is('seguranca/*', 'auditorias*') ? 'collapse show' : '' }}" id="segurancaLocal" data-parent="#accordionExample">
-                     @if (auth()->check() && auth()->user()->hasPerfilRegra('menu-usuarios-instituicao'))
-                         @php
-                             // Obtém o perfil_id da sessão
-                             $perfilID = session('session_perfil')->perfil_id;
-
-                             // Recupera o nível do perfil baseado no perfil_id
-                             $perfilUsuario = \App\Models\Perfil::where('id', $perfilID)->first();
-
-                             // Verifica o nível do perfil
-                             $hrefRoute =
-                                 $perfilUsuario && $perfilUsuario->nivel === 'S'
-                                     ? route('admin.index')
-                                     : route('usuarios.index');
-                         @endphp
-
-                         <li  {!! Request::is('seguranca/users', 'seguranca/users/*') ? 'class="active"' : '' !!}>
-                             <a href="{{ $hrefRoute }}"> {{ __('Gerenciar usuários') }}</a>
-                         </li>
-
-                         @if (auth()->check() && auth()->user()->hasPerfilRegra('auditoria'))
-                             <li {!! Request::is('auditorias*') ? 'class="active"' : '' !!}>
-                                 <a href="{{ route('auditorias.index') }}"> {{ __('Auditorias') }}</a>
-                             </li>
-                         @endif
-                     @endif
-                 </ul>
-             </li>
-
-             <li class="menu">
-                 <a href="#perfil" data-toggle="collapse" aria-expanded="{{Request::is('usuario/*') ? 'true' : 'false' }}" class="dropdown-toggle">
-                     <div class="">
-                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                             stroke-linejoin="round" class="feather feather-user">
-                             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                             <circle cx="12" cy="7" r="4"></circle>
-                         </svg>
-                         <span>{{ __('Perfil') }}</span>
-                     </div>
-                     <div>
-                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                             stroke-linejoin="round" class="feather feather-chevron-right">
-                             <polyline points="9 18 15 12 9 6"></polyline>
-                         </svg>
-                     </div>
-                 </a>
-                 <ul class="collapse submenu list-unstyled {{ Request::is('usuario/*') ? 'collapse show' : '' }}" id="perfil" data-parent="#accordionExample">
-                     <li {!! Request::is('usuario/perfis') ? 'class="active"' : '' !!}>
-                         <a href="{{ route('perfil.index') }}"> {{ __('Dados Pessoais') }}</a>
-                     </li>
-                     <li {!! Request::is('usuario/perfil/carteira-digital') ? 'class="active"' : '' !!}>
-                         <a href="{{ route('perfil.carteira-digital') }}"> Carteira Digital</a>
-                     </li>
-                     @if (auth()->user()->pessoa_id)
-                         <li {!! Request::is('usuario/clerigos/perfil/dependentes') ? 'class="active"' : '' !!}>
-                             <a href="{{ route('clerigos.perfil.dependentes.index') }}"> {{ __('Dependentes') }}</a>
-                         </li>
-                         <li {!! Request::is('usuario/clerigos/perfil/prebendas') ? 'class="active"' : '' !!}>
-                             <a href="{{ route('clerigos.perfil.prebendas.index') }}"> {{ __('Prebendas') }}</a>
-                         </li>
-                         <li  {!! Request::is('usuario/clerigos/perfil/imposto-de-renda') ? 'class="active"' : '' !!}>
-                             <a href="{{ route('clerigos.perfil.impostoDeRenda.index') }}"> {{ __('Imposto de Renda') }}</a>
-                         </li>
-                         @if (App\Services\InformeRendimentos\ChecaArquivoExistenteService::execute(date('Y')))
-                             <li>
-                                 <a href="{{ route('informe_rendimentos.exibirPdf', ['ano' => date('Y')]) }}"
-                                     target="_blank">{{ __('Informe de Rendimentos') }}</a>
-                             </li>
-                         @endif
-                     @endif
-                 </ul>
-             </li>
+             @include('template.partials.menu-aplicacao')
 
              @endif
          </ul>
