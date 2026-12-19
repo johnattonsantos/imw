@@ -7,7 +7,8 @@ vinculada a regiao, nao um cargo de usuario nem um perfil de acesso.
 
 O usuario seleciona a instituicao SREC da sua regiao com o perfil generico
 **Administrador**, ja existente. O sistema considera o tipo da instituicao e o
-vinculo real do usuario para disponibilizar, em Relatorios Regionais > EBD:
+vinculo real do usuario para disponibilizar os menus **Financeiro** e
+**Relatorios Gerais**. Em Relatorios Gerais ficam:
 
 - Membros por Ministerio (incluindo PDF).
 - EBD: somente Quantitativo EBD, Contato superintendentes e Contato professores.
@@ -19,6 +20,18 @@ modelo antigo dependiam somente da permissao ampla do menu regional. Nenhuma
 permissao de cadastro/edicao e acrescentada por esta liberacao de relatorios.
 Os perfis regionais normais continuam com seus menus e permissoes anteriores.
 Esta ampliacao do acesso institucional e feita no codigo e nao exige SQL novo.
+
+Na barra lateral da instituicao SREC, os unicos menus funcionais sao Financeiro
+(com as permissoes ja existentes) e Relatorios Gerais. Dashboard, Secretaria,
+Eventos e Documentos nao sao exibidos nesse contexto. A secao Aplicacao mantem
+Trocar Instituicao, Seguranca e Perfil, com as permissoes originais, alem de Sair.
+A organizacao dos
+menus das demais instituicoes nao muda. Trata-se de ajuste de exibicao: nao
+acrescenta permissoes financeiras nem modifica as rotas dos relatorios.
+
+O relatorio adicional **Financeiro > Movimentacoes SREC** e autorizado pelo
+vinculo do Administrador da propria SREC ou do Administrador Regional, sem
+conceder permissoes de alteracao. Ver `docs/financeiro_movimentacoes_srec.md`.
 
 Filtros de distrito e cartas pastorais sao limitados a regiao da pasta. Eventos
 de agenda EBD sem turma nao possuem instituicao identificavel e, para a SREC,
