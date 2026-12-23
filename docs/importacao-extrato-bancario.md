@@ -4,9 +4,9 @@ Especificação funcional e técnica revisada a partir das duas telas fornecidas
 
 ## 1. O que o tesoureiro faz
 
-O tesoureiro envia o arquivo do banco, confere as sugestões, escolhe quais transações importar e informa o plano de conta de cada novo lançamento. **Importar e Classificar** abre a prévia. **Salvar Transações Selecionadas** é a única ação das duas telas que pode gerar lançamentos. A consolidação mensal continua em seu fluxo próprio.
+O tesoureiro envia o arquivo, escolhe o caixa no detalhe de cada lançamento e confere o plano de conta. Cada movimento segue a data do extrato. Linhas de meses consolidados ou com data futura ficam bloqueadas individualmente. Uma possível duplicidade gera um aviso e o usuário decide se deseja lançar novamente.
 
-As imagens mostram o envio e a prévia. As regras de persistência, conferência de duplicidades, tratamento de pendências, histórico e reversão abaixo são propostas para completar o fluxo. A rota da captura não foi localizada na cópia local inspecionada. A aparência das imagens não comprova o comportamento do servidor.
+**Revisão de 23/12/2026.** As regras desta edição prevalecem sobre os campos das imagens de referência. A prévia não altera saldos. Somente **Salvar Transações Selecionadas** efetiva as decisões. A consolidação mensal continua separada.
 
 ## 2. Tela 1 • Enviar arquivo de extrato bancário
 
@@ -15,13 +15,11 @@ Em **Financeiro → Importação de Extrato Bancário**, manter o título, o cam
 | Campo obrigatório | Comportamento |
 |---|---|
 | Banco / Cooperativa | Selecionar a instituição financeira. Permitir outros bancos com formato compatível. |
-| Caixa (Conta Corrente) | Oferecer somente caixas bancários acessíveis na instituição ativa. Conferir o vínculo com o banco e mostrar conta mascarada quando disponível. |
-| Mês Referência e Ano Referência | Definir quais datas de movimento podem ser importadas. Não atribuir essa referência automaticamente ao dízimo. |
 | Arquivo do Extrato | Aceitar um arquivo por envio. Anunciar apenas os formatos habilitados. |
 
-Ao clicar em **Importar e Classificar**, validar permissão, arquivo, conta, moeda e competência. Se o arquivo contiver várias contas, exigir escolha de uma por lote. Bloquear divergência comprovada entre conta e caixa. Quando faltarem identificadores, mostrar a limitação e pedir confirmação da conta. Separar linhas de outros meses, informar quantas ficaram de fora e permitir novo envio para a competência correspondente. Nunca alterar datas para enquadrar uma linha no mês.
+Ao clicar em **Importar e Classificar**, validar acesso, formato, integridade e moeda. Não solicitar caixa, mês ou ano no envio. A conta de origem identificada no arquivo é informação bancária. O caixa de destino será escolhido no detalhe de cada item. Em arquivos com várias contas, identificar a origem de cada linha e agrupar a visualização por conta.
 
-Arquivo vazio, ilegível, truncado ou incompatível deve gerar mensagem com orientação para correção. Se nenhuma linha for elegível, explicar o motivo e oferecer **Novo Upload**. Ler ou cancelar o envio não altera o saldo.
+Arquivo vazio, ilegível ou estruturalmente incompatível gera uma mensagem de correção. Se a estrutura permitir ler movimentos, apresentar todos na prévia, inclusive de meses e anos diferentes. Um erro isolado não invalida as demais linhas. Se nenhuma estiver liberada, mostrar os motivos. Um arquivo reenviado também pode ser analisado.
 
 ### Formatos e bancos
 
@@ -35,7 +33,7 @@ Priorizar amostras de Itaú, Bradesco, Santander, Banco do Brasil e Caixa. Inclu
 
 ## 3. Tela 2 • Pré-visualização das Transações
 
-Exibir a contagem real com singular e plural. Para o exemplo da imagem, usar “2 transações encontradas. Selecione as que deseja importar e escolha o plano de conta para cada movimento.”
+Exibir quantas transações foram lidas, quantas estão bloqueadas, quantas têm alerta e quantas foram selecionadas. Orientar o usuário a abrir os detalhes para escolher o caixa e conferir o plano de conta.
 
 Manter a faixa verde de orientação com texto legível, inclusive em telas estreitas. Texto sugerido para evitar confusão entre o reconhecimento da pessoa e a finalidade do pagamento.
 
@@ -55,12 +53,36 @@ Reproduzir as sete colunas, etiquetas com texto, descrição secundária e selet
 
 ### Como revisar cada linha
 
-- **Seleção** controla a inclusão no envio. Iniciar linhas novas elegíveis marcadas, como na imagem, mesmo com plano em aberto. Bloqueadas ou suspeitas começam desmarcadas. A caixa do cabeçalho reflete nenhuma, algumas ou todas as linhas habilitadas da página visível. Manter escolhas ao filtrar ou paginar e exibir o total selecionado no lote inteiro.
+- **Seleção** começa marcada para linhas novas elegíveis. Datas bloqueadas ficam desabilitadas. Possíveis duplicidades começam desmarcadas e requerem confirmação individual. Selecionar tudo atua na página visível e não confirma alertas. Preservar edições ao filtrar ou paginar.
 - **Data e Descrição Original** vêm do banco e ficam somente para leitura. A descrição sugerida para o lançamento pode ser ajustada nos detalhes sem sobrescrever a original.
 - **Classificação** é uma sugestão explicável. Exibir o motivo e permitir correção. A pessoa identificada, o tipo de movimentação e o plano contábil são decisões distintas.
 - **Valor e Tipo** mostram o valor absoluto em reais com duas casas e a direção por texto e cor. Usar entrada verde e saída vermelha. Não inverter o sinal duas vezes.
 - **Plano de Conta** começa em “Selecione” quando não há mapeamento autorizado. Listar planos válidos para a instituição e a direção da linha. Uma etiqueta de tarifa não basta para gravar. Sugerir plano apenas por regra explícita e permitir correção.
-- **Detalhes da linha** podem ser expandidos sob Classificação para preencher tipo de pagante ou favorecido, pessoa, descrição, competência de dízimo e outros campos exigidos pelo cadastro manual. Preservar as sete colunas. Oferecer aplicação em lote apenas a linhas compatíveis, mostrando o alcance antes de substituir escolhas.
+- **Detalhes da linha** devem abrir sob Classificação, com caixa obrigatório por lançamento, tipo de pagante ou favorecido, pessoa e descrição. Uma sugestão de caixa pode vir da conta bancária. O usuário pode alterá-la entre opções autorizadas. Ao vincular, conferir o caixa do registro existente. Na transferência, conferir origem e destino.
+
+### Campos e datas de cada lançamento
+
+| Campo | Regra na prévia |
+|---|---|
+| Data do movimento | Somente leitura. Usar a data registrada no banco, inclusive quando o arquivo atravessar meses ou anos. |
+| Valor, sinal, moeda e direção | Somente leitura. Entrada ou saída decorre dos dados bancários. Não permitir inversão nem alteração dos centavos. |
+| Histórico original, banco, conta de origem e identificador bancário | Somente leitura. Preservar a origem e mascarar os dados sensíveis. Corrigir erro de leitura por novo processamento do arquivo. |
+| Caixa, plano, pessoa, tipo de pagante ou favorecido, categoria e descrição do lançamento | Editáveis durante a revisão, conforme o perfil e as regras de cadastro. A descrição editada não substitui o histórico original. |
+| Referência do dízimo | Preencher somente quando aplicável. Não muda a data bancária nem libera mês consolidado. |
+| Situação, autoria, registro da confirmação e data de inclusão | Controlados pelo servidor. A data de inclusão identifica quando o sistema gravou o lançamento. |
+
+**Validação por item.** Na prévia e imediatamente antes de gravar, comparar a data bancária com o dia atual no fuso da aplicação. Hoje é permitido se o mês estiver aberto. Consultar a consolidação da instituição pelo ano e mês da própria linha. Verificar o mês inteiro, inclusive primeiro e último dia. Reavaliar itens futuros ao retomar. Data ausente ou inválida impede somente a linha afetada.
+
+**Exemplo com datas de teste.** Em 23/12/2026, novembro está consolidado e os demais meses abaixo estão abertos.
+
+| Data no extrato | Valor | Decisão |
+|---|---:|---|
+| 31/10/2026 | +R$ 40,00 | Permitido em outubro, se o mês estiver aberto. |
+| 30/11/2026 | −R$ 10,00 | Bloqueado por mês consolidado. |
+| 23/12/2026 | +R$ 20,00 | Permitido na data atual. |
+| 24/12/2026 | −R$ 5,00 | Bloqueado por data futura. |
+
+Ao selecionar as duas linhas permitidas com os detalhes válidos, o efeito total é +R$ 60,00. As outras duas permanecem visíveis com seus motivos, sem exigir novo envio.
 
 ## 4. Como o sistema sugere classificações
 
@@ -82,18 +104,25 @@ Regras locais opcionais devem ter instituição, banco opcional, direção, padr
 
 ## 5. Decisões, duplicidades e confirmação
 
+**Aviso por linha.** Comparar transações do mesmo arquivo, de outros lotes e do Movimento de Caixa. Exibir o motivo, a data, o valor, a direção, a conta, o caixa e o histórico do possível correspondente. Mesmo arquivo ou mesmo FITID também geram apenas aviso. O sistema não decide automaticamente se há duplicidade.
+
+> **Possível duplicidade**<br>
+> Já existe uma entrada semelhante. Deseja criar outro lançamento? Ao confirmar, o valor será somado novamente ao caixa.
+
+Oferecer **Confirmar novo lançamento**, **Vincular existente** quando compatível e **Voltar à revisão**. Não pré-confirmar. Registrar usuário, momento, item, candidatos exibidos e decisão. Se o caixa ou os candidatos mudarem, apresentar o aviso novamente. A confirmação não libera data futura, mês fechado ou campos obrigatórios ausentes.
+
 | Situação | Ação e efeito |
 |---|---|
 | Nova transação | Criar um lançamento após preencher os dados obrigatórios. |
-| Possível lançamento manual | Comparar caixa, direção, valor, datas e históricos lado a lado. Vincular após confirmação, preservando plano e valor existentes. Para criar outro, resolver a suspeita e justificar. |
-| Já importada | Mostrar o vínculo e bloquear nova criação. Mesmo identificador com conteúdo divergente exige investigação. |
+| Possível lançamento manual | Comparar os registros. Vincular sem alterar saldo ou confirmar a criação de outro lançamento. |
+| Mesmo arquivo ou identificador | Permitir retomar o lote ou iniciar nova análise. Se o usuário confirmar a nova inclusão, registrar o lançamento mesmo com identificador repetido. |
 | Transferência entre caixas | Confirmar origem e destino. Reutilizar o par existente ou registrar uma única transferência. Na segunda conta, vincular a outra ponta sem criar receita ou despesa adicional. |
 | Desmarcada | Não gravar no caixa. Manter pendente para retomada. |
 | Ignorada explicitamente | Exigir motivo, manter trilha de auditoria e não movimentar o caixa. |
 
 **Novo Upload** retorna ao formulário. Se houver alterações, oferecer guardar rascunho, descartar alterações ainda não efetivadas ou permanecer na prévia. O botão nunca apaga lançamentos anteriores.
 
-**Salvar Transações Selecionadas** valida somente as linhas marcadas. Sem seleção, orientar a marcar ao menos uma linha. Se faltar um plano ou outro campo exigido para criação, destacar a linha, preservar as escolhas e não efetivar nenhuma linha da seleção. Vínculos usam o plano existente. Transferências seguem a validação própria. Exibir o resumo na própria prévia, sem impor uma terceira tela antes de salvar.
+**Salvar Transações Selecionadas** revalida cada linha marcada. Se uma falhar, explicar o motivo e continuar com as demais válidas. Se nenhuma for válida, não movimentar o caixa. Preservar as escolhas. O resultado identifica linhas criadas, vinculadas, bloqueadas, ignoradas, com erro ou pendentes. Não exigir outra página de aprovação.
 
 Na confirmação, informar quantidades e somas de entradas, saídas, vínculos, transferências e pendências. Distinguir a variação do extrato do efeito novo em cada caixa. Se houver saldos inicial e final comparáveis, conferir o período integral e explicar diferenças sem criar ajustes automáticos.
 
@@ -110,11 +139,11 @@ Considerar um lote novo, sem duplicidades, com os demais dados obrigatórios vá
 | Salvar apenas o IOF com plano | Uma saída, cashback pendente | −R$ 2,77 |
 | Vincular cashback já registrado e criar apenas IOF | Um vínculo e uma nova saída | −R$ 2,77 |
 
-Ao retomar um lote parcial, permitir somente decisões ainda pendentes. Após efetivar ambas, repetir o envio deve acrescentar R$ 0,00.
+Repetir a mesma requisição por duplo clique acrescenta R$ 0,00. Em uma nova importação deliberada, confirmar novamente o cashback cria outra entrada de R$ 12,27. Sem essa confirmação, a linha com alerta fica pendente e os outros itens válidos seguem normalmente.
 
 ## 6. Histórico e reversão
 
-Disponibilizar histórico por instituição, banco, caixa mascarado, competência, usuário, data e situação. Um lote inicia em revisão, fica parcial se houver decisões efetivadas e itens em aberto, e é concluído quando não restam pendências. Distinguir lote cancelado antes de gravar e lote com reversões. Mostrar por linha o motivo, a decisão e o acesso ao lançamento autorizado.
+Consultar lotes por instituição, banco, usuário e intervalo de datas. Filtrar os itens por mês do movimento e caixa. Mostrar os resultados por linha e os subtotais por caixa e mês. O lote fica parcial enquanto houver pendências. Distinguir cancelamento, conclusão e reversão. Permitir retomar linhas não efetivadas sem reenviar o arquivo.
 
 Restringir reversão por permissão. Mostrar o impacto antes de confirmar, exigir justificativa e bloquear períodos fechados ou registros dependentes que impeçam estorno. Desvincular movimentos manuais sem apagá-los. Estornar somente o que foi criado pelo lote, respeitando alterações posteriores e ambas as pontas de transferências. Registrar autor, data, estado anterior e resultado. Reimportação após reversão exige decisão explícita e conserva o histórico.
 
@@ -135,21 +164,22 @@ Proposta sujeita ao esquema existente. Usar migrações reversíveis e chaves es
 
 | Estrutura proposta | Conteúdo mínimo |
 |---|---|
-| financeiro_extrato_importacoes | Instituição, caixa, conta, banco, competência, usuário, formato, hash, intervalo, situação e datas. |
-| financeiro_extrato_movimentacoes | Lote, posição original, identificador bancário, data, centavos, direção, histórico protegido, sugestão, decisão, pessoa, plano, situação e versão de edição. |
+| financeiro_extrato_importacoes | Instituição, banco, usuário, formato, hash informativo, intervalo lido, situação e datas. Sem caixa ou competência obrigatórios no lote. |
+| financeiro_extrato_movimentacoes | Lote, posição, conta de origem, caixa escolhido, data bancária, valor, direção, histórico, FITID, pessoa, plano, alerta, decisão e versão. |
 | financeiro_extrato_vinculos | Item, lançamento, origem criado ou preexistente, identificador efetivado por conta, autor, data e reversão. |
 | financeiro_extrato_regras | Escopo, prioridade, critérios, classificação, plano opcional, estado e auditoria. |
 
-Não confundir a posição da linha no arquivo com a identidade bancária. Detectar reenvio por hash, instituição, conta e competência. Garantir no banco unicidade de identificador confiável efetivado por instituição e conta, inclusive em períodos sobrepostos. Sem FITID confiável, comparar valor, direção, data, documento e histórico para revisão. Dois PIX legítimos iguais devem continuar possíveis. [Especificação OFX Banking](https://financialdataexchange.org/wp-content/uploads/2025/12/OFX-Banking-Specification-v2.3.pdf).
+Usar índices de consulta sem unicidade em hash e FITID. A chave de idempotência identifica a operação de salvamento por item. A mesma requisição retorna o resultado anterior. Uma nova decisão confirmada cria outra operação válida. [Especificação OFX Banking](https://financialdataexchange.org/wp-content/uploads/2025/12/OFX-Banking-Specification-v2.3.pdf).
 
-Usar armazenamento privado, limites de processamento e expiração de temporários. Proteger dados pessoais em relatórios de erro, auditoria e logs. Revalidar sessão, permissões, estado do lote, pessoa, plano, competência, duplicidades e fechamento dentro da confirmação. Bloquear concorrência com outra gravação e com a consolidação. Se uma linha falhar, desfazer toda a seleção atual e manter gravações anteriores.
+Usar armazenamento privado e expirar temporários. Proteger documentos e logs. Recarregar o original no servidor e rejeitar adulterações. Usar transação por item, coordenada com o fechamento. Revalidar autorização, caixa, data, plano e alertas. Falha reverte só o item afetado. Manter juntas as duas pontas de cada transferência.
 
 ## 8. Homologação
 
-1. Reproduzir as duas telas e executar todos os cenários da tabela de resultados com dados fictícios. Conferir valores no Movimento de Caixa, saldos, grade aplicável e relatórios após consolidação.
+1. Conferir envio sem caixa, mês ou ano. Escolher dois caixas distintos nos detalhes. Validar saldos e relatório por caixa e mês.
 2. Conferir as sete categorias da seção 4, documentos incompletos ou repetidos e correção manual preservada. Testar plano de direção errada e cadastro de outra instituição.
-3. Verificar seleção parcial, paginação, filtros, novo envio, retomada, duplo clique, fechamento entre prévia e gravação, falha na segunda linha e envio simultâneo.
+3. Testar mês aberto, consolidado, data atual, futura, virada de ano e fechamento após a prévia no mesmo arquivo. Comprovar que só as linhas inválidas ficam impedidas.
 4. Validar formatos, conta divergente, vários meses, acentos, datas, centavos e arquivos inválidos. Registrar separadamente resultados por banco e layout.
-5. Testar vínculo manual, transferência importada pelas duas contas e reversão autorizada. Confirmar ausência de alteração no cadastro manual e no fechamento mensal.
+5. Forjar alterações em valor, sinal, data, histórico e identificador. Verificar a proteção no servidor. Testar transferência, vínculo e reversão.
+6. Reenviar arquivo com FITID repetido. Testar desistência, vínculo e criação confirmada. Verificar auditoria, seleção geral, duplo clique e falha isolada de uma linha.
 
 A divisão de uma transação entre vários planos, como um PIX com dízimo e oferta, fica para evolução posterior. Na primeira entrega, cada nova entrada ou saída da prévia recebe um plano.
