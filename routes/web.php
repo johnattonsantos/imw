@@ -533,7 +533,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/clerigos-status', 'clerigoStatus')->name('relatorio.clerigosstatus')->middleware('seguranca:relatorio-clerigos-status');
             Route::get('/clerigos-vinculos', 'clerigoVinculos')->name('relatorio.clerigosvinculos')->middleware('seguranca:relatorio-clerigos-vinculos');
             Route::get('/historiconomeacoes', [RegiaoEstatisticasController::class, 'historiconomeacoes'])->name('estatistica.historiconomeacoes.regionais')->middleware(['seguranca:relatorio-clerigos-categoria']);
-            Route::post('/historiconomeacoes/pdf', [RegiaoEstatisticasController::class, 'historiconomeacoesPdf'])->name('relatorio.historiconomeacoes-pdf')->middleware(['seguranca:relatorio-clerigos-categoria']);
+            Route::post('/historiconomeacoes/pdf', [RegiaoEstatisticasController::class, 'historiconomeacoesPdf'])->name('estatistica.relatorio.historiconomeacoes-pdf')->middleware(['seguranca:relatorio-clerigos-categoria']);
         });
 
         // Relatórios Região Igreja
@@ -851,7 +851,7 @@ Route::middleware(['auth'])->group(function () {
         });
 
         Route::prefix('instituicoes')->name('instituicoes.')->controller(HandleInstituicoesController::class)->group(function () {
-            Route::get('igrejasByDistrito/{distritoId}', 'igrejasByDistrito');
+            Route::get('igrejasByDistrito/{distritoId}', 'igrejasByDistrito')->name('igrejasByDistrito');
         });
 
         Route::prefix('informe-rendimentos')->name('informe_rendimentos.')->controller(InformeRendimentosController::class)->group(function () {

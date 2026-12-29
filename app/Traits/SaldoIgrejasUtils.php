@@ -16,7 +16,7 @@ trait SaldoIgrejasUtils
         
             // Construir a consulta usando Query Builder
             $result = DB::select(
-                DB::raw("
+                "
                     SELECT 
                         ii.nome as instituicao_nome,
                         COALESCE(SUM(CASE WHEN fc.tipo = 'P' THEN fscm.saldo_final ELSE 0 END), 0) AS saldocxprincipal,
@@ -39,7 +39,7 @@ trait SaldoIgrejasUtils
                         ii.nome
                     ORDER BY 
                         ii.nome ASC
-                "),
+                ",
                 ['ano' => $ano, 'mes' => $mes, 'instituicaoPaiId' => $distritoId]
             );
     

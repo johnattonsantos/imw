@@ -1,7 +1,20 @@
 
 ![Badge em Desenvolvimento](http://img.shields.io/static/v1?label=STATUS&message=EM%20DESENVOLVIMENTO&color=GREEN&style=for-the-badge)
 
-# Índice 
+## Laravel 13
+
+O conjunto de dependências em `composer.lock` requer PHP 8.4.1 ou superior da série 8.x, em 64 bits. Verifique a versão no terminal, no servidor web e nos processos de fila. Em uma cópia local com o ambiente configurado, valide a instalação com os comandos abaixo.
+
+```sh
+composer install
+composer check-platform-reqs
+php artisan --version
+php artisan test
+```
+
+Use um banco isolado para testes. Os relatórios que utilizam Snappy dependem do executável externo configurado em `WKHTML_PDF_BINARY`.
+
+# Índice
 
 * [TutorialPipeLine](#tutorialpipeLine)
 * [Instalação Amazon Linux 2](#amazonlinux)
@@ -56,10 +69,14 @@ sudo systemctl start nginx
 sudo systemctl enable nginx
 ```
 
-<h5>2. Instalar o PHP 8.2.x</h5>
+<h5>2. Instalar o PHP 8.4.1 ou superior da série 8.x</h5>
 
 ```
-sudo yum install -y php php-cli php-fpm php-mysqlnd php-zip php-devel php-gd php-mbstring php-curl php-xml php-pear php-bcmath php-json
+# Verifique se o repositório fornece uma versão compatível antes de instalar.
+yum info php php-fpm
+sudo yum install -y php php-cli php-fpm php-mysqlnd php-zip php-devel php-gd php-mbstring php-curl php-xml php-pear php-bcmath
+php -v
+php-fpm -v
 sudo systemctl start php-fpm
 sudo systemctl enable php-fpm
 ```
