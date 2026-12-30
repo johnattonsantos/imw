@@ -7,7 +7,6 @@ use App\Rules\ValidaCPF;
 use App\Services\ServiceMembros\ConsultaCpfMembroService;
 use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\DB;
 
 class StoreCongregadoRequest extends FormRequest
 {
@@ -109,18 +108,13 @@ class StoreCongregadoRequest extends FormRequest
                             return;
                         }
 
-                        $fail('Este CPF já está sendo utilizado por outra pessoa');
+                        $fail($consultaCpf->mensagemPertence($membroDuplicado));
                         return;
                     }
 
-                    $query = DB::table('membresia_membros')->where('cpf', $cpf);
-
-                    if ($membroId) {
-                        $query->where('id', '!=', $membroId);
-                    }
-
-                    if ($query->exists()) {
-                        $fail(__('Este CPF já está sendo utilizado por outra pessoa'));
+                    $pessoaDuplicada = $consultaCpf->findPessoaDuplicada($cpf, $membroId);
+                    if ($pessoaDuplicada) {
+                        $fail($consultaCpf->mensagemPertence($pessoaDuplicada));
                     }
                 }
             ],
