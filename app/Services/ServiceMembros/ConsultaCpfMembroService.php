@@ -176,19 +176,41 @@ class ConsultaCpfMembroService
 
     public function mensagemAtivo(MembresiaMembro $membro): string
     {
-        return 'Este CPF pertence a um membro ativo em ' . $this->origemFormatada($membro) . '. A igreja de origem deve ser contactada para proceder com a transferência.';
+        return $this->mensagemPertence($membro)
+            . ' Se houver mudança de igreja, entre em contato com a igreja de origem para verificar a transferência.';
     }
 
     public function mensagemPertence(MembresiaMembro $membro): string
     {
         $origem = $this->origemDetalhada($membro);
 
-        return __('Esse CPF pertence a :nome, :regiao, :distrito, :igreja', [
-            'nome' => $membro->nome ?: '-',
-            'regiao' => $origem['regiao'] ?: '-',
-            'distrito' => $origem['distrito'] ?: '-',
-            'igreja' => $origem['igreja'] ?: '-',
+        $vinculos = [
+            MembresiaMembro::VINCULO_MEMBRO => 'Membro',
+            MembresiaMembro::VINCULO_CONGREGADO => 'Congregado',
+            MembresiaMembro::VINCULO_VISITANTE => 'Visitante',
+        ];
+        $situacoes = [
+            MembresiaMembro::STATUS_ATIVO => 'Ativo',
+            MembresiaMembro::STATUS_INATIVO => 'Inativo',
+        ];
+        $situacao = $membro->deleted_at !== null
+            ? 'Excluído'
+            : ($situacoes[$membro->status] ?? 'Não informada');
+
+        $mensagem = __('Não foi possível salvar: este CPF já está vinculado a outro cadastro. Nome: :nome. Vínculo: :vinculo. Situação: :situacao. Região: :regiao. Distrito: :distrito. Igreja: :igreja.', [
+            'nome' => $membro->nome ?: 'Não informado',
+            'vinculo' => $vinculos[$membro->vinculo] ?? 'Não informado',
+            'situacao' => $situacao,
+            'regiao' => $origem['regiao'] ?: 'Não informada',
+            'distrito' => $origem['distrito'] ?: 'Não informado',
+            'igreja' => $origem['igreja'] ?: 'Não informada',
         ]);
+
+        if ($membro->vinculo === MembresiaMembro::VINCULO_MEMBRO && !$this->isAtivo($membro)) {
+            return $mensagem . ' Se for a mesma pessoa, consulte o cadastro existente para verificar o procedimento de reintegração ou reconciliação. Se forem pessoas diferentes, confira o CPF informado.';
+        }
+
+        return $mensagem . ' Se for a mesma pessoa, consulte o cadastro existente antes de continuar. Se forem pessoas diferentes, confira o CPF informado.';
     }
 
     public function mensagemInativo(MembresiaMembro $membro): string

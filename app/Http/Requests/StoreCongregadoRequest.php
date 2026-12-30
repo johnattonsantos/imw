@@ -7,7 +7,6 @@ use App\Rules\ValidaCPF;
 use App\Services\ServiceMembros\ConsultaCpfMembroService;
 use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\DB;
 
 class StoreCongregadoRequest extends FormRequest
 {
@@ -99,18 +98,12 @@ class StoreCongregadoRequest extends FormRequest
 
                     $pessoaDuplicada = $consultaCpf->findPessoaDuplicada($cpf, $membroId);
                     if ($pessoaDuplicada) {
-                        $fail(__('Esta pessoa já existe no sistema. Para recebê-la novamente, utilize a opção "Reintegração de membros e congregados".'));
-                        return;
-                    }
+                        $mensagem = $consultaCpf->mensagemPertence($pessoaDuplicada);
+                        if (!$consultaCpf->isAtivo($pessoaDuplicada)) {
+                            $mensagem .= ' Para recebê-la novamente, utilize a opção "Reintegração de membros e congregados".';
+                        }
 
-                    $query = DB::table('membresia_membros')->where('cpf', $cpf);
-
-                    if ($membroId) {
-                        $query->where('id', '!=', $membroId);
-                    }
-
-                    if ($query->exists()) {
-                        $fail(__('Esta pessoa já existe no sistema. Para recebê-la novamente, utilize a opção "Reintegração de membros e congregados".'));
+                        $fail($mensagem);
                     }
                 }
             ],
