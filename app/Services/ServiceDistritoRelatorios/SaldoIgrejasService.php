@@ -14,12 +14,12 @@ class SaldoIgrejasService
     public function execute($dt)
     {
         if (empty($dt)) {
-            $dt = Carbon::now()->format('Y/m');
+            $dt = Carbon::now()->format('m/Y');
         }
 
         $distritoId = session()->get('session_perfil')->instituicao_id;
 
-        $lancamentos = SaldoIgrejasUtils::fetch($dt, $distritoId);
+        $lancamentos = self::fetch($dt, $distritoId);
 
         return [
             'lancamentos' => $lancamentos

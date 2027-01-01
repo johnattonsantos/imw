@@ -5,6 +5,8 @@ namespace Tests\Unit\Services\ServiceMembrosGeral;
 use App\Exceptions\RecadastramentoJaValidadoException;
 use App\Services\ServiceMembrosGeral\UpdateMembroRecadastramentoService;
 use Mockery;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 class UpdateMembroRecadastramentoServiceTest extends TestCase
@@ -16,11 +18,8 @@ class UpdateMembroRecadastramentoServiceTest extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * @runInSeparateProcess
-     *
-     * @preserveGlobalState disabled
-     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function test_rejeita_recadastramento_ja_validado_depois_de_bloquear_o_registro(): void
     {
         $query = Mockery::mock();

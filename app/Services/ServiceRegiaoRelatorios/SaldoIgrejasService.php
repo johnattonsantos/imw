@@ -14,7 +14,7 @@ class SaldoIgrejasService
 
     public function execute($dt, $distritoId)
     {
-        $dt ??= Carbon::now()->format('Y/m');
+        $dt ??= Carbon::now()->format('m/Y');
 
         $regiao = Identifiable::fetchtSessionRegiao();
         if($distritoId == 'all'){
@@ -22,7 +22,7 @@ class SaldoIgrejasService
             foreach($distritos as $distrito){
                 $distritoId = $distrito->id;
                 $saldosDistritos[] = [
-                    'lancamentos' => SaldoIgrejasUtils::fetch($dt, $distritoId),
+                    'lancamentos' => self::fetch($dt, $distritoId),
                     'instituicao' => InstituicoesInstituicao::find($distritoId)
                 ];
             }
@@ -35,7 +35,7 @@ class SaldoIgrejasService
             $instituicao = InstituicoesInstituicao::find($distritoId);
             $nomeInstituicao = isset($instituicao->nome) ? $instituicao->nome : '';
             $dados = [
-                'lancamentos' => SaldoIgrejasUtils::fetch($dt, $distritoId),
+                'lancamentos' => self::fetch($dt, $distritoId),
                 'distritos'   => Identifiable::fetchDistritosByRegiao($regiao->id),
                 'instituicao' => $instituicao,
                 'titulo' => "SALDO DE CAIXAS - $nomeInstituicao $dt"
